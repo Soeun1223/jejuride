@@ -21,7 +21,7 @@ const system = (kind, ui, clock, night, route) => [
   '- scene: taxi (fare, driver, meter, detour, refusal), bus (route, timetable, payment, card, stop), rental (contract, insurance, damage, return), weather (service stopped, storm, missed last bus, late night, no transport), other.',
   '- topic: only for bus. pay (card, cash, QR), time (when, last bus, route, where it goes), other.',
   '- amount: the price in Korean won that the traveler was asked to pay or that the photo shows as the total, as a whole number (5만 원 = 50000). 0 if none. Never guess.',
-  `- from, to: start and destination if the traveler states them and they are on this list: ${HINT}. Otherwise "none". Do not assume a start.`,
+  `- from, to: start and destination only if THIS message or photo names them and they are on this list: ${HINT}. Otherwise "none". Never copy the places selected in the app and never guess.`,
   `- fromName, toName: if the stated start or destination is a more specific or different place on Jeju (a hotel, cafe, beach, village), its Hangul name as Korean maps list it; then set from/to to "none". Otherwise empty.`,
   `- fromLabel, toLabel: that same name in ${LANGS[ui]}. Otherwise empty.`,
   `- answer: one short sentence that answers this traveler's exact situation first. Friendly, as if you are standing next to them.`,

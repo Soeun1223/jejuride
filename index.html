@@ -346,6 +346,12 @@ function BusNow({ id }) {
     : html`<p className="mt-2 text-[15px]">${b.stops ? t(["No bus is on its way to the stops within 500 m.", "500m以内の停留所に向かっているバスはありません。", "500米内的车站目前没有即将到站的公交。", "반경 500m 정류장에 지금 오고 있는 버스가 없어요."]) : t(["Live bus times aren't available right now. Check a map app below.", "リアルタイム情報を取得できません。下の地図アプリで確認してください。", "暂时无法获取实时公交,请用下方地图应用查询。", "실시간 버스 시간을 지금은 가져올 수 없어요. 아래 지도 앱에서 확인해 주세요."])}</p>`}
     ${list.length > 0 && html`<p className="mt-2 text-xs text-slate">${t(["Source: Korea Ministry of Land, Infrastructure and Transport (TAGO)", "出典:韓国国土交通部(TAGO)", "来源:韩国国土交通部(TAGO)", "출처: 국토교통부 TAGO"])}</p>`}<//>`;
 }
+/* 가까운 편의점(교통카드 판매)을 지도에서 찾기 */
+function StoreLink() {
+  const { t, li, route } = useApp(), p = place(route.from) || place("airport"), e = encodeURIComponent;
+  const url = li === 3 ? `https://map.kakao.com/link/search/${e(short(p)[3] + " 편의점")}` : `https://www.google.com/maps/search/${e("convenience store")}/@${p.y},${p.x},16z`;
+  return html`<a href=${url} target="_blank" rel="noopener" className="min-h-12 rounded-xl px-3.5 py-2.5 text-[15px] font-bold flex items-center justify-center gap-2 bg-navy text-white"><${Icon} n="pin" s=${19}/>${t(["Find a store selling transit cards", "交通カードを買える店を探す", "查找卖交通卡的便利店", "교통카드 파는 편의점 찾기"])}</a>`;
+}
 /* 대중교통 길찾기: 한국어는 카카오맵, 그 밖은 구글 지도 */
 function TransitLink() {
   const { t, li, route } = useApp(), a = place(route.from), b = place(route.to); if (!a || !b) return null;
@@ -381,7 +387,7 @@ function TaxiResult({ r, brief, late }) {
     <//>
     <${Card} i=${2} c="p-4"><h3 className="font-extrabold mb-3">${t(["Do this now", "今すること", "现在这样做", "지금 할 일"])}</h3><div className="grid gap-2">
       <${Btn} kind="main" icon="talk" onClick=${() => openTalk("taxi", r.amount)}>${t(["Ask for the meter together", "2人通訳でメーターを頼む", "双人翻译:请打表", "미터기 요청 & 2인 통역 열기"])}<//>
-      <div className="grid gap-2"><${Btn} icon="taxi" onClick=${() => setSheet({ type: "calls", km, dest: short(d) })}>${t(["Compare Uber / Kakao T", "Uber/Kakao T比較", "比较Uber/Kakao T", "Uber/Kakao T 호출 비교"])}<//>
+      <div className="grid gap-2"><${Btn} icon="taxi" onClick=${() => setSheet({ type: "calls", live: true, km, dest: short(d) })}>${t(["Call Uber / Kakao T", "Uber/Kakao Tを呼ぶ", "用Uber/Kakao T叫车", "Uber/Kakao T로 부르기"])}<//>
       <${SaveBtn} make=${() => ({ kind: "taxi", amount: r.amount, mid, from: short(o), dest: short(d), km })}/></div></div><//>`;
 }
 function BusResult({ r }) {
@@ -396,7 +402,7 @@ function BusResult({ r }) {
       ${row("warn", t(["Check", "要確認", "需确认", "확인"]), t(["Visa contactless · QR pay", "Visaタッチ・QR決済", "Visa闪付·扫码", "비자 컨택리스 · QR 결제"]), t(["On city buses. Look for the logo.", "市内バス対応。マークを確認", "市内公交可用,请看标志", "시내버스 도입. 로고를 확인하세요"]))}
       ${row("bad", t(["No", "不可", "不行", "불가"]), t(["Cash", "現金", "现金", "현금"]), t(["Jeju buses are cashless", "済州のバスは現金不可", "济州公交不收现金", "제주 버스는 현금 없는 버스"]))}
     </ul><p className="flex gap-2 rounded-xl bg-foam text-pine p-3 mb-2 text-sm font-bold"><${Icon} n="tick" s=${18}/>${t(["Tap on AND off. Fare depends on distance.", "乗る時も降りる時もタッチ。距離制です。", "上下车都要刷,按距离收费。", "탈 때, 내릴 때 모두 태그. 거리별 요금이에요."])}</p><//>
-    <${Card} i=${2} c="p-4"><h3 className="font-extrabold mb-3">${t(["Do this now", "今すること", "现在这样做", "지금 할 일"])}</h3><div className="grid gap-2"><${Btn} kind="main" icon="pin" onClick=${() => setSheet({ type: "stores" })}>${t(["Find a transit card nearby", "近くで交通カードを買う", "附近买交通卡", "교통카드 편의점 위치"])}<//><${Btn} icon="talk" onClick=${() => openTalk("bus")}>${t(["Ask the driver", "運転手に聞く", "问司机", "기사님께 물어보기"])}<//></div><//>`;
+    <${Card} i=${2} c="p-4"><h3 className="font-extrabold mb-3">${t(["Do this now", "今すること", "现在这样做", "지금 할 일"])}</h3><div className="grid gap-2"><${StoreLink}/><${Btn} icon="talk" onClick=${() => openTalk("bus")}>${t(["Ask the driver", "運転手に聞く", "问司机", "기사님께 물어보기"])}<//></div><//>`;
 }
 const SPOTS = [["Front bumper", "前バンパー", "前保险杠", "앞범퍼"], ["Driver side", "運転席側", "驾驶侧", "운전석 옆면"], ["Rear bumper", "後バンパー", "后保险杠", "뒤범퍼"], ["Passenger side", "助手席側", "副驾侧", "조수석 옆면"], ["Wheels", "ホイール", "轮毂", "휠·타이어"], ["Windshield", "フロントガラス", "挡风玻璃", "앞유리"], ["Fuel gauge", "燃料計", "油量表", "연료 게이지"], ["Mileage", "走行距離", "里程表", "주행거리"]];
 /* 찍은 사진은 이 기기(IndexedDB)에만 저장 */
@@ -414,7 +420,7 @@ function Photos({ item, big }) {
   return big ? html`<div className="grid gap-5">${ks.map((k, i) => p[i] && html`<figure key=${k} className="m-0"><img src=${p[i].url} alt=${t(SPOTS[k])} className="w-full rounded-2xl border border-line"/><figcaption className="mt-1 flex justify-between gap-2 text-sm"><b>${t(SPOTS[k])}</b><a href=${p[i].url} download=${`jejuride_${+k + 1}_${p[i].time.replace(/\D/g, "")}.jpg`} className="font-bold text-pine underline">${t(["Download", "ダウンロード", "下载", "내려받기"])}</a></figcaption></figure>`)}</div>`
     : html`<button type="button" onClick=${() => setSheet({ type: "album", item })} aria-label=${t(["View photos", "写真を見る", "查看照片", "사진 보기"])} className="mt-3 w-full flex gap-1.5 overflow-hidden rounded-xl">${ks.map((k, i) => p[i] && html`<img key=${k} src=${p[i].url} alt="" className="h-16 w-16 shrink-0 object-cover rounded-lg"/>`)}</button>`;
 }
-function RentalResult({ r }) {
+function RentalResult({ r, onPhoto }) {
   const { t, openTalk, shots, setShots, save, toast } = useApp(); const n = Object.keys(shots).length, [busy, setBusy] = useState(null);
   const full = ["Couldn't save the photo on this device.", "この端末に写真を保存できませんでした。", "无法在此设备保存照片。", "이 기기에 사진을 저장하지 못했어요."];
   /* 방금 찍은 사진이면 지금 시각, 앨범에서 고른 예전 사진이면 그 파일의 시각을 사진에 새김 */
@@ -432,11 +438,11 @@ function RentalResult({ r }) {
   };
   const row = (k, a, b) => html`<li className="flex items-center justify-between gap-3 py-2.5"><div><b className="text-[15px]">${a}</b><div className="text-[13px] text-slate">${b}</div></div><b className="text-rust whitespace-nowrap">${k}</b></li>`;
   return html`
-    ${!r.ai && html`<${Card}><${Verdict} tone="bad" icon="doc" title=${t(["3 hidden costs", "隠れた費用が3つ", "3项隐藏费用", "숨은 조건 3개"])} sub=${t(["Sample contract. Take a photo of yours to check it.", "サンプル契約です。写真を撮って確認できます。", "示例合同。拍照即可查看您的合同。", "예시 계약서예요. 내 계약서는 사진을 찍어 확인하세요."])}/><ul className="px-4 divide-y divide-line">
-      ${row(won(300000), t(["Deductible", "免責金", "免赔额", "면책금"]), t(["You pay this per accident", "事故ごとに自己負担", "每次事故自付", "사고 1건마다 내가 부담"]))}
-      ${row("50%", t(["Loss-of-use fee", "休車料", "停运费", "휴차료"]), t(["Of the daily rate during repairs", "修理期間の日額料金", "维修期间日租金", "수리 기간 하루 요금 기준"]))}
-      ${row(t(["Excluded", "対象外", "不赔", "보장 제외"]), t(["Wheels, tires, glass", "ホイール・タイヤ・ガラス", "轮毂·轮胎·玻璃", "휠 · 타이어 · 유리"]), t(["You pay in full", "全額自己負担", "全额自付", "전액 내가 부담"]))}
-    </ul><//>`}
+    ${!r.ai && html`<${Card}><${Verdict} tone="warn" icon="doc" title=${t(["Check 3 things", "3つを確認", "确认这3项", "계약서에서 볼 것 3가지"])} sub=${t(["Take a photo and I'll read them for you", "写真を撮れば私が読みます", "拍张照片,我来帮您看", "사진을 찍어 주시면 제가 읽어 드려요"])}/><ul className="px-4 divide-y divide-line">
+      ${row("₩ ?", t(["Deductible", "免責金", "免赔额", "면책금"]), t(["What you pay per accident", "事故ごとの自己負担額", "每次事故自付多少", "사고 1건마다 내가 내는 돈"]))}
+      ${row("% ?", t(["Loss-of-use fee", "休車料", "停运费", "휴차료"]), t(["Charged while the car is repaired", "修理期間中にかかる料金", "维修期间收取的费用", "차를 고치는 동안 내는 돈"]))}
+      ${row("○ / ×", t(["Wheels, tires, glass", "ホイール・タイヤ・ガラス", "轮毂·轮胎·玻璃", "휠 · 타이어 · 유리"]), t(["Covered or not", "補償の対象かどうか", "是否在保障范围", "보장되는지 안 되는지"]))}
+    </ul><div className="px-4 pb-4 pt-2"><${Btn} kind="main" c="w-full" icon="cam" onClick=${onPhoto}>${t(["Photograph my contract", "契約書を撮る", "拍我的合同", "내 계약서 찍기"])}<//></div><//>`}
     <${Card} i=${1} c="p-4"><div className="flex justify-between items-center mb-3"><h3 className="font-extrabold">${t(["360° photos before driving", "出発前に360°撮影", "取车前360°拍照", "인수 전 360° 사진"])}</h3><b className="tabular-nums text-pine">${n}/8</b></div><p className="-mt-2 mb-3 text-[13px] text-slate">${t(["Tap to open the camera. Photos get a time stamp and stay on this device.", "押すとカメラが開きます。写真に時刻が入り、この端末だけに保存されます。", "点按打开相机。照片会加上时间,仅保存在本设备。", "누르면 카메라가 열려요. 사진에 시각이 찍히고 이 기기에만 저장돼요."])}</p><div className="grid grid-cols-2 gap-2">
       ${SPOTS.map((s, i) => { const x = shots[i]; return html`<label key=${i} className=${"fbox relative min-h-14 rounded-xl px-2.5 py-2 flex items-center gap-2 text-left border cursor-pointer " + (x ? "bg-mint border-mint text-pine" : "bg-white border-line")}>${x && x.url ? html`<img src=${x.url} alt="" className="size-11 shrink-0 rounded-lg object-cover"/>` : html`<${Icon} n="cam"/>`}<span className="text-sm font-bold leading-tight">${busy === i ? t(["Saving…", "保存中…", "保存中…", "저장 중…"]) : t(s)}${x && html`<span className="block text-xs font-medium tabular-nums">${x.time.slice(5, 16)}</span>`}</span>
         <input type="file" accept="image/*" capture="environment" data-spot=${i} aria-label=${t(s)} disabled=${busy !== null} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onChange=${e => { const f = e.target.files[0]; e.target.value = ""; shoot(i, f); }}/></label>`; })}
@@ -449,7 +455,7 @@ function WeatherResult({ r }) {
     ${(!a || !b) && html`<${Card} c="p-4"><h3 className="font-extrabold mb-3">${a ? t([`From ${short(a)[0]} to where?`, `${short(a)[1]}からどこへ?`, `从${short(a)[2]}去哪里?`, `${short(a)[3]}에서 어디로 가세요?`]) : t(["Where are you now?", "今どこにいますか?", "您现在在哪里?", "지금 어디에 계세요?"])}</h3><${Where} need=${a ? "to" : "from"}/><//>`}
     ${a && b && html`<${TaxiResult} r=${{ amount: null }} brief late=${late}/>`}
     ${a && html`<${BusNow} id=${route.from}/>`}
-    <${Card} i=${2} c="p-4 grid gap-2"><${TransitLink}/>${km && html`<${Btn} icon="taxi" onClick=${() => setSheet({ type: "calls", km, dest: short(b) })}>${t(["Compare taxi apps", "配車アプリを比較", "比较叫车应用", "택시 호출 비교"])}<//>`}
+    <${Card} i=${2} c="p-4 grid gap-2"><${TransitLink}/>${km && html`<${Btn} icon="taxi" onClick=${() => setSheet({ type: "calls", live: true, km, dest: short(b) })}>${t(["Call a taxi", "タクシーを呼ぶ", "叫出租车", "택시 부르기"])}<//>`}
       <${Btn} icon="talk" onClick=${() => openTalk("weather")}>${t(["Ask someone nearby", "近くの人に聞く", "问附近的人", "근처 직원에게 물어보기"])}<//><//>`;
 }
 /* AI 답변: 제주마가 말해 줌 */
@@ -481,6 +487,7 @@ function Home() {
   };
   const D = short(place(route.to || "aewol"));
   const say = id => t(id === "taxi" ? [`Driver asked 50,000 won to ${D[0]}`, `${D[1]}まで50,000ウォンと言われた`, `司机说去${D[2]}要50,000韩元`, `${D[3]}까지 5만 원 달래요`] : SCENES[id].q);
+  const photo = () => setSheet({ type: "photo", done: (ai, img) => { turn.current++; land(ai, { img }); } });
   const quiet = () => { turn.current++; const x = rec.current; rec.current = null; if (x) x.cancel(); setBusy(null); };
   const mic = async () => {
     const n = ++turn.current;
@@ -511,7 +518,7 @@ function Home() {
     <div className="px-4 -mt-10 relative">
       <form onSubmit=${e => { e.preventDefault(); ask(text); }} className="fbox rounded-2xl bg-white border border-line shadow-[0_6px_20px_rgba(18,38,63,.08)] p-2">
         <input value=${text} onChange=${e => setText(e.target.value)} aria-label=${t(["Your question", "質問", "问题", "질문"])} placeholder=${t(["e.g. 40,000 won to Seongsan?", "例:城山まで4万ウォン?", "例:去城山4万韩元?", "예: 성산까지 4만 원?"])} className="bare w-full h-12 px-3 text-base bg-transparent outline-none placeholder:text-slate"/>
-        <div className="flex gap-1"><button type="button" onClick=${mic} aria-label=${t(["Speak", "話す", "语音", "말하기"])} className="size-12 rounded-xl grid place-items-center bg-mist"><${Icon} n="mic"/></button><button type="button" onClick=${() => setSheet({ type: "photo", done: (ai, img) => { turn.current++; land(ai, { img }); }, sample: id => { if (id === "taxi" && !route.to) go(null, "aewol"); show(id, id === "taxi" ? { amount: 50000 } : {}); } })} aria-label=${t(["Add photo", "写真", "照片", "사진"])} className="size-12 rounded-xl grid place-items-center bg-mist"><${Icon} n="cam"/></button><${Btn} type="submit" kind="hot" icon="send" c="ml-auto px-5" disabled=${!text.trim()}>${t(["Ask", "聞く", "提问", "물어보기"])}<//></div>
+        <div className="flex gap-1"><button type="button" onClick=${mic} aria-label=${t(["Speak", "話す", "语音", "말하기"])} className="size-12 rounded-xl grid place-items-center bg-mist"><${Icon} n="mic"/></button><button type="button" onClick=${photo} aria-label=${t(["Add photo", "写真", "照片", "사진"])} className="size-12 rounded-xl grid place-items-center bg-mist"><${Icon} n="cam"/></button><${Btn} type="submit" kind="hot" icon="send" c="ml-auto px-5" disabled=${!text.trim()}>${t(["Ask", "聞く", "提问", "물어보기"])}<//></div>
       </form>
       <div className="grid grid-cols-2 gap-2 mt-3">${Object.entries(SCENES).map(([id, s]) => html`<button type="button" key=${id} onClick=${() => local(say(id))} className=${"rounded-2xl border p-3 text-left min-h-24 active:scale-[.98] transition-transform " + (r && r.id === id ? "bg-foam border-pine" : "bg-white border-line")}><span className="flex items-center gap-2 font-extrabold"><${Icon} n=${s.icon} c="text-rust"/>${t(s.name)}</span><span className="block mt-1.5 text-[13px] leading-snug text-slate">${say(id)}</span></button>`)}</div>
       <div ref=${top} className="scroll-mt-3 pt-4" aria-live="polite">
@@ -520,11 +527,11 @@ function Home() {
           ${r.img && html`<div className="flex justify-end"><img src=${r.img} alt=${t(["Your photo", "撮った写真", "您的照片", "올린 사진"])} className="max-h-44 max-w-[70%] rounded-2xl border border-line"/></div>`}
           ${r.ai && html`<${AiCard} ai=${r.ai}/>`}
           ${!r.ai && LINES[r.id] && html`<${Says}><p className="font-bold">${t(LINES[r.id])}</p><//>`}
-          ${r.id === "wait" ? html`<${Says}><p className="flex items-center gap-2 font-bold text-pine">${t(["Let me look into it", "調べています", "我来看看", "제가 알아보고 있어요"])}<span className="wave scale-50 -my-3"><i/><i/><i/><i/></span></p><//>` : R ? html`<${R} r=${r}/>` : !r.ai && html`<${Says}><b>${t(["Not sure yet. Which one is it?", "どれについてですか?", "请选择是哪种情况。", "아직 잘 모르겠어요. 어떤 상황인가요?"])}</b><p className="text-sm text-slate mt-1">${t(["I can help with the four topics above.", "上の4つならお手伝いできます。", "我可以帮您处理上面四种情况。", "저는 위의 네 가지 상황을 도와드릴 수 있어요."])}</p><//>`}
+          ${r.id === "wait" ? html`<${Says}><p className="flex items-center gap-2 font-bold text-pine">${t(["Let me look into it", "調べています", "我来看看", "제가 알아보고 있어요"])}<span className="wave scale-50 -my-3"><i/><i/><i/><i/></span></p><//>` : R ? html`<${R} r=${r} onPhoto=${photo}/>` : !r.ai && html`<${Says}><b>${t(["Not sure yet. Which one is it?", "どれについてですか?", "请选择是哪种情况。", "아직 잘 모르겠어요. 어떤 상황인가요?"])}</b><p className="text-sm text-slate mt-1">${t(["I can help with the four topics above.", "上の4つならお手伝いできます。", "我可以帮您处理上面四种情况。", "저는 위의 네 가지 상황을 도와드릴 수 있어요."])}</p><//>`}
         </div>`}
         ${!r && html`<button type="button" onClick=${() => setTab("check")} className="w-full flex items-center gap-3 rounded-2xl bg-mint text-pine p-4 text-left"><${Icon} n="check" s=${24}/><span className="font-bold">${t(["Check fares and cards before you ride", "乗る前に料金とカードを確認", "上车前先查价格和支付", "타기 전에 요금·결제 먼저 확인"])}</span></button>`}
       </div>
-      <p className="mt-5 text-center text-xs text-slate">${t(["Prototype. App-taxi prices and store locations are samples.", "試作版。配車アプリの料金と売り場の位置は例です。", "演示版。叫车价格和商店位置为示例。", "시제품이에요. 앱 택시 가격과 편의점 위치는 예시예요."])}</p>
+      <p className="mt-5 text-center text-xs text-slate">${t(["Prototype. Fares are estimates.", "試作版。料金は目安です。", "演示版。车费为预估。", "시제품이에요. 요금은 예상치예요."])}</p>
     </div>
     ${busy && html`<div role="dialog" aria-modal="true" aria-label=${t(["Voice input", "音声入力", "语音输入", "음성 입력"])} className="fixed inset-0 z-40 bg-navy/90 text-white grid place-items-center text-center px-8"><div><div className="wave text-mint"><i/><i/><i/><i/></div><p className="mt-5 text-xl font-bold">${busy === "mic" ? t(["Listening…", "聞いています…", "正在听…", "듣고 있어요…"]) : t(["Working it out…", "確認しています…", "正在理解…", "알아듣고 있어요…"])}</p><p className="mt-1 text-sm">${t(["Any language. Your voice goes to Google AI.", "どの言語でもOK。音声はGoogle AIに送信されます。", "任何语言都可以。语音会发送到谷歌AI。", "어떤 언어든 괜찮아요. 목소리는 구글 AI로 전송돼요."])}</p>
       <div className="grid gap-2 mt-6">${busy === "mic" && html`<${Btn} kind="mint" icon="tick" onClick=${() => rec.current && rec.current.stop()}>${t(["Done speaking", "話し終えた", "说完了", "다 말했어요"])}<//>`}<button type="button" className="min-h-12 font-bold" onClick=${quiet}>${t(["Cancel", "中止", "取消", "취소"])}</button></div></div></div>`}
@@ -710,7 +717,7 @@ function Pane({ turns, mine, view, retry, empty, children, bg, flip, head, grow 
   const ref = useRef(), end = turns[turns.length - 1]; useEffect(() => { if (ref.current) ref.current.scrollTop = ref.current.scrollHeight; }, [turns.length, end && end.state]);
   /* 아래 버튼·안내가 늘어 대화 칸이 줄어도 마지막 말이 가려지지 않게 */
   useEffect(() => { const el = ref.current, ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return html`<section className=${"pane min-h-0 flex flex-col p-3 transition-transform duration-300 " + bg} style=${{ flex: `${grow} 1 0%`, transform: flip ? "rotate(180deg)" : undefined }}>${head}
+  return html`<section className=${"pane min-h-0 flex flex-col px-4 " + (mine === "staff" ? "py-4" : "py-3") + " transition-transform duration-300 " + bg} style=${{ flex: `${grow} 1 0%`, transform: flip ? "rotate(180deg)" : undefined }}>${head}
     <div ref=${ref} className="noscroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 py-2">${!turns.length && html`<div className="empty m-auto text-center text-lg font-bold px-4">${empty}</div>`}
       ${turns.map((x, i) => { const last = i === turns.length - 1, me = x.who === mine, w = view(x); return html`<button type="button" key=${x.key || i} disabled=${x.state === "wait"} onClick=${() => x.state === "fail" ? retry(x) : speak(w.text, w.voice)} className=${`rounded-2xl px-3.5 py-2 text-left flex items-center gap-2 max-w-[92%] ${me ? "self-end bg-navy text-white" : "self-start bg-white text-navy"} ${last ? "snap text-lg font-bold leading-snug" : "text-sm"} ${i === 0 ? "mt-auto" : ""}`}><span dir="auto">${w.text}${w.note && html`<span className="block text-[13px] font-medium opacity-80">${w.note}</span>`}</span>${last && !x.state && html`<${Icon} n="ear" s=${18}/>`}</button>`; })}
     </div>${children}</section>`;
@@ -789,7 +796,7 @@ function Talk() {
   const box = (side, i) => ({ side, lang: side === "staff" ? "ko" : guest.fixed || undefined, thinking: think === side, value: text[side], setValue: s => setText(o => ({ ...o, [side]: s })), hearing: hear === side, note: note[side], onMic: () => mic(side), onSend: s => say(side, s),
     L: { type: ["Type or speak", "入力または話す", "打字或说话", "입력하거나 말하세요"][i], mic: ["Speak", "話す", "语音输入", "말하기"][i], stop: ["Stop listening", "聞き取りを終える", "停止", "그만 듣기"][i], thinking: ["Writing it down…", "文字にしています…", "正在转成文字…", "글자로 바꾸는 중…"][i], hearing: ["Listening…", "聞いています…", "正在听…", "듣고 있어요…"][i], send: ["Send", "送信", "发送", "보내기"][i] } });
   return html`<div className="h-full flex flex-col">
-    <${Pane} turns=${turns} mine="staff" view=${view("staff")} retry=${retry} flip=${flip && !typing} bg="bg-peel" empty="여행객이 말하면 여기에 한국어로 나와요" head=${html`<div className="flex justify-between items-center text-sm font-extrabold text-rust"><span>${D.who} 화면</span><span>한국어</span></div>`}>
+    <${Pane} turns=${turns} mine="staff" view=${view("staff")} retry=${retry} flip=${flip && !typing} bg="bg-peel" empty="여행객이 말하면 여기에 한국어로 나와요" head=${html`<div className="flex justify-between items-center px-2.5 pt-1 text-sm font-extrabold text-rust"><span>${D.who} 화면</span><span>한국어</span></div>`}>
       <div className="flex flex-col justify-end gap-1.5">${answers.length > 0 && html`<div className="flex flex-wrap gap-1.5">${answers.map(a => html`<button type="button" key=${a} disabled=${hear === "staff"} onClick=${() => add("staff", a)} className="min-h-11 rounded-xl bg-white border border-[#f3cba6] px-3 text-sm font-bold disabled:opacity-40">${fill(D.a[a].k, v, 3)}</button>`)}</div>`}
       <${Composer} ...${box("staff", 3)} hot onTyping=${setTyping}/></div>
     <//>
@@ -799,7 +806,7 @@ function Talk() {
       <button type="button" disabled=${!turns.length || turns.some(x => x.state === "wait")} onClick=${() => save({ kind: "talk", scene: talk.id, who: D.who, log: turns.map(x => (x.who === "me" ? "여행객: " : D.who + ": ") + view("staff")(x).text) })} className="h-11 rounded-xl px-2.5 flex items-center gap-1 whitespace-nowrap text-sm font-bold bg-mist disabled:opacity-40"><${Icon} n="save" s=${18}/>${t(["Save", "保管", "保存", "보관"])}</button></div>
     <${Pane} turns=${turns} mine="me" view=${view("me")} retry=${retry} bg="bg-foam" grow=${1.35} head=${html`<div className="flex justify-between items-center gap-2"><span className="text-xs text-slate truncate">${t(["Sent to Google AI", "Google AIに送信", "发送至谷歌AI", "구글 AI로 전송돼요"])}</span><label className="relative flex items-center gap-1 h-7 rounded-lg bg-white border border-line pl-2.5 pr-1.5 text-[13px] font-bold text-pine focus-within:outline-3 focus-within:outline-pine"><span>${guest.fixed ? langName(guest.fixed) : guest.seen ? t([`${langName(guest.seen)} detected`, `${langName(guest.seen)}を検出`, `已识别:${langName(guest.seen)}`, `${langName(guest.seen)}로 감지됨`]) : t(["Auto-detect language", "言語を自動検出", "自动识别语言", "언어 자동 감지"])}</span><${Icon} n="down" s=${14}/>
       <select id="guest-lang" aria-label=${t(["Your language", "あなたの言語", "您的语言", "여행객 언어"])} value=${guest.fixed || "auto"} onChange=${e => setLang(e.target.value)} className="absolute inset-0 w-full opacity-0 cursor-pointer text-base"><option value="auto">${t(["Auto-detect", "自動検出", "自动识别", "자동 감지"])}</option>${MORE.map(c => html`<option key=${c} value=${c}>${langName(c)}</option>`)}</select></label></div>`} empty=${html`${t(["Tap a line, type, or speak", "文をタップ、または入力・音声で", "点一句,或打字、说话", "문장을 누르거나 직접 입력하세요"])}<span className="hint block text-[13px] font-medium text-slate mt-1">${t(["Any language works. Leave out personal details.", "どの言語でもOK。個人情報は避けてください。", "任何语言都可以,请勿透露个人信息。", "어떤 언어든 괜찮아요. 개인정보는 빼 주세요."])}</span>`}>
-      <div className="flex flex-col justify-end gap-1.5">${hear !== "me" && !text.me && think !== "me" && html`<div className=${"noscroll flex gap-1.5 " + (turns.length ? "overflow-x-auto -mx-3 px-3" : "flex-col")}>${replies.filter(x => x !== "est" || v.M).map(x => html`<button type="button" key=${x} onClick=${() => add("me", x)} className=${"snap min-h-11 rounded-xl bg-white border border-line px-3.5 py-1.5 text-[15px] font-bold text-left flex items-center justify-between gap-2" + (turns.length ? " shrink-0 max-w-[85%]" : "")}>${fill(D.r[x].t[gi], v, gi)}<${Icon} n="send" s=${18} c="text-pine"/></button>`)}</div>`}
+      <div className="flex flex-col justify-end gap-1.5">${hear !== "me" && !text.me && think !== "me" && html`<div className=${"noscroll flex gap-1.5 " + (turns.length ? "overflow-x-auto -mx-4 px-4" : "flex-col")}>${replies.filter(x => x !== "est" || v.M).map(x => html`<button type="button" key=${x} onClick=${() => add("me", x)} className=${"snap min-h-11 rounded-xl bg-white border border-line px-3.5 py-1.5 text-[15px] font-bold text-left flex items-center justify-between gap-2" + (turns.length ? " shrink-0 max-w-[85%]" : "")}>${fill(D.r[x].t[gi], v, gi)}<${Icon} n="send" s=${18} c="text-pine"/></button>`)}</div>`}
         ${last && last.who === "me" && !last.state && html`<p className="text-center text-sm font-medium text-pine py-1">${t(["Turn to them: waiting for an answer", "相手の返事を待っています", "等待对方回答", "상대의 답변을 기다려요"])}</p>`}
         ${over && html`<${Btn} kind="mint" icon="turn" onClick=${() => pick(talk.id)}>${t(["Start again", "最初から", "重新开始", "처음부터 다시"])}<//>`}
         <${Composer} ...${box("me", li)}/></div>
@@ -826,7 +833,7 @@ function PayCheck() {
   ]; const c = o[p];
   return html`<h2 className="font-extrabold px-1 mb-2">${t(["What do you have?", "何で払いますか?", "您有什么?", "무엇으로 낼 건가요?"])}</h2><div className="grid grid-cols-2 gap-2 mb-3">${o.map((x, i) => html`<button type="button" key=${i} aria-pressed=${p === i} onClick=${() => setP(i)} className=${"min-h-12 rounded-xl border-2 px-3 text-sm font-bold text-left " + (p === i ? "border-pine bg-foam" : "border-line bg-white")}>${t(x[0])}</button>`)}</div>
     <${Card} key=${p}><${Verdict} tone=${c[1]} icon=${c[1] === "ok" ? "tick" : c[1] === "bad" ? "x" : "card"} title=${t(c[2])} sub=${t(c[0])}/><p className="p-4 font-medium">${t(c[3])}</p><//>
-    <div className="mt-3 grid gap-2"><p className="flex gap-2 rounded-xl bg-foam text-pine p-3.5 text-sm font-bold"><${Icon} n="tick" s=${18}/>${t(["Tap off too, for the right fare and transfers.", "降車時もタッチ。正しい運賃と乗換のため。", "下车也要刷,才能正确计费和换乘。", "내릴 때도 태그해야 요금과 환승이 맞아요."])}</p><${Btn} kind="main" icon="pin" onClick=${() => setSheet({ type: "stores" })}>${t(["Find a transit card nearby", "近くで交通カードを買う", "附近买交通卡", "교통카드 편의점 위치"])}<//></div>`;
+    <div className="mt-3 grid gap-2"><p className="flex gap-2 rounded-xl bg-foam text-pine p-3.5 text-sm font-bold"><${Icon} n="tick" s=${18}/>${t(["Tap off too, for the right fare and transfers.", "降車時もタッチ。正しい運賃と乗換のため。", "下车也要刷,才能正确计费和换乘。", "내릴 때도 태그해야 요금과 환승이 맞아요."])}</p><${StoreLink}/></div>`;
 }
 function FareCalc() {
   const { t, setSheet, route } = useApp(); const rk = kmOf(route.from, route.to); const [km, setKm] = useState(Math.round(rk) || 25), [night, setNight] = useState(false), [q, setQ] = useState("");
@@ -841,7 +848,7 @@ function FareCalc() {
       <p className="text-[13px] text-slate mt-1">${t(["Upper figure adds 15% for slow traffic.", "上限は渋滞分15%を加算。", "上限含15%堵车估算。", "위 금액은 정체를 감안해 15%를 더한 추정치예요."])}</p><//>
     <${Card} i=${1} c="p-4 mt-3"><label className="font-bold block">${t(["Price you were told", "言われた金額", "对方报价", "들은 금액"])}<input inputMode="numeric" value=${q} onChange=${e => { const n = e.target.value.replace(/\D/g, "").slice(0, 7); setQ(n ? (+n).toLocaleString("en-US") : ""); }} placeholder="50,000" className="mt-2 w-full h-12 rounded-xl border-2 border-line px-3 text-lg tabular-nums placeholder:text-slate"/></label>
       ${v && html`<div className=${"mt-3 rounded-xl p-3 font-extrabold " + TONE[v === "high" ? "bad" : v === "ok" ? "ok" : "warn"]}>${t({ high: ["Likely overpriced", "高すぎる可能性", "可能多收费", "과다 청구 의심"], bit: ["A bit high", "少し高め", "略高", "조금 높아요"], ok: ["Looks fair", "妥当な料金", "价格合理", "적정 요금"], low: ["Lower than expected", "予想より安い", "低于预期", "예상보다 낮아요"] }[v])}</div>`}
-      <${Btn} c="w-full mt-3" icon="taxi" onClick=${() => setSheet({ type: "calls", km, night, dest: [km + " km", km + " km", km + "公里", km + "km"] })}>${t(["Compare taxi apps", "配車アプリを比較", "比较叫车应用", "택시 호출 비교"])}<//><//>`;
+      <${Btn} c="w-full mt-3" icon="taxi" onClick=${() => setSheet({ type: "calls", km, night, dest: [km + " km", km + " km", km + "公里", km + "km"] })}>${t(["Call a taxi", "タクシーを呼ぶ", "叫出租车", "택시 부르기"])}<//><//>`;
 }
 function RentCheck() {
   const { t, rent, setRent } = useApp();
@@ -884,9 +891,6 @@ function Vault() {
 }
 
 /* ───────── 시트 ───────── */
-function MiniMap({ pts }) {
-  return html`<svg viewBox="0 0 340 150" className="w-full rounded-2xl bg-foam mb-3" aria-hidden="true"><path d="M0 105H340M90 0V150M235 0V150" stroke="#fff" strokeWidth="13"/><path d="M0 30Q170 60 340 25" stroke="#fff" strokeWidth="9" fill="none"/><circle cx="165" cy="105" r="8" fill="#12263f"/><circle cx="165" cy="105" r="15" fill="none" stroke="#12263f" strokeOpacity=".3" strokeWidth="4"/>${pts.map(([x, y], i) => html`<g key=${i}><circle cx=${x} cy=${y} r="13" fill="#f58220"/><text x=${x} y=${y + 5} textAnchor="middle" fontSize="14" fontWeight="800" fill="#12263f">${i + 1}</text></g>`)}</svg>`;
-}
 function DraftSheet({ item, onClose }) {
   const { t, toast } = useApp(); const [name, setName] = useState(""), [txt, setTxt] = useState(() => draft(item, "")), ta = useRef();
   const rename = v => { setTxt(txt.replace(/^신고인: .*$/m, () => "신고인: " + (v || "(이름 입력)"))); setName(v); };
@@ -930,20 +934,23 @@ function Sheets() {
     setBusy(false); if (ai.answer) { setSheet(null); done(ai, url); } else setBad(ai.code === "BUSY" ? WHY.BUSY : ai.code === "NO_SERVER" ? WHY.fail : WHY.photo);
   };
   if (!sheet) return null;
-  const demo = n => () => { close(); toast([`Demo: ${n} would open here`, `デモ:ここで${n}が開きます`, `演示:此处将打开${n}`, `데모: 실제로는 ${n} 화면이 열려요`]); };
   if (sheet.type === "draft") return html`<${DraftSheet} item=${sheet.item} onClose=${close}/>`;
   if (sheet.type === "calls") {
-    const f = fare(sheet.km, sheet.night), rd = n => Math.round(n / 100) * 100;
-    const rows = [["Kakao T", rd(f.low * 1.04)], ["Uber", rd(f.low * 1.09)], [t(["Street taxi (meter)", "流し(メーター)", "路边打表", "일반 택시 (미터)"]), rd((f.low + f.high) / 2)]];
-    return html`<${Sheet} title=${t(["Compare taxis", "タクシー比較", "比较出租车", "택시 비교"]) + " → " + t(sheet.dest)} onClose=${close}><div className="space-y-2">${rows.map(([n, p], i) => html`<div key=${i} className="flex items-center gap-3 rounded-2xl border border-line p-3.5"><b className="flex-1">${n}</b><b className="tabular-nums">${won(p)}</b>${i < 2 && html`<${Btn} kind=${i ? "plain" : "main"} onClick=${demo(n)}>${t(["Call", "呼ぶ", "叫车", "호출"])}<//>`}</div>`)}</div><p className="text-[13px] text-slate mt-3">${t(["Sample prices, not live quotes.", "料金は例で、実際の見積もりではありません。", "示例价格,非实时报价。", "예시 요금이며 실시간 견적이 아니에요."])}</p><//>`;
+    const live = sheet.live && routeFare(route.from, route.to, sheet.km), f = live || fare(sheet.km, sheet.night), a = sheet.live && place(route.from), b = sheet.live && place(route.to), e = encodeURIComponent;
+    const uber = "https://m.uber.com/ul/?action=setPickup" + (a && b ? `&pickup[latitude]=${a.y}&pickup[longitude]=${a.x}&pickup[nickname]=${e(t(a.n))}&dropoff[latitude]=${b.y}&dropoff[longitude]=${b.x}&dropoff[nickname]=${e(t(b.n))}` : "&pickup=my_location");
+    const kakaoT = /iphone|ipad|mac/i.test(navigator.userAgent) ? "https://apps.apple.com/kr/app/id981110422" : "https://play.google.com/store/apps/details?id=com.kakao.taxi";
+    const typeIn = t(["Set your destination in the app", "アプリで目的地を入力", "在应用中输入目的地", "앱에서 목적지를 입력하세요"]);
+    const rows = [["Uber", b ? t(["Start and destination are filled in", "出発地と目的地を入力済み", "已填好出发地和目的地", "출발지와 목적지를 넣어 드려요"]) : typeIn, uber], ["Kakao T", typeIn, kakaoT]];
+    return html`<${Sheet} title=${t(["Call a taxi", "タクシーを呼ぶ", "叫出租车", "택시 부르기"]) + " → " + t(sheet.dest)} onClose=${close}>
+      <div className="rounded-2xl bg-mint text-pine p-4 mb-2"><div className="text-sm font-bold">${t(["Expected fare", "予想料金", "预计车费", "예상 요금"])}</div><div className="text-2xl font-extrabold tabular-nums">${won(f.low)}–${won(f.high)}</div><p className="text-[13px]">${t(["Compare it with the price in the app before you ride.", "乗る前にアプリの料金と比べてください。", "上车前请与应用中的价格比较。", "앱에 나온 가격과 비교하고 타세요."])}</p></div>
+      <div className="space-y-2">${rows.map(([n, d, u], i) => html`<div key=${i} className="flex items-center gap-3 rounded-2xl border border-line p-3.5"><div className="flex-1"><b>${n}</b><div className="text-[13px] text-slate">${d}</div></div><a href=${u} target="_blank" rel="noopener" className=${"min-h-12 rounded-xl px-4 font-bold flex items-center " + (i ? "border border-line" : "bg-navy text-white")}>${t(["Open", "開く", "打开", "열기"])}</a></div>`)}</div><//>`;
   }
-  if (sheet.type === "stores") return html`<${Sheet} title=${t(["Transit cards nearby", "近くの交通カード", "附近的交通卡", "교통카드 파는 곳"])} onClose=${close}><${MiniMap} pts=${[[205, 82], [90, 42], [235, 28]]}/><div className="divide-y divide-line">${(route.from !== "airport" ? [[["Convenience store A", "コンビニA", "便利店A", "편의점 A"], 2], [["Convenience store B", "コンビニB", "便利店B", "편의점 B"], 4], [["Store by the bus stop", "バス停横の売店", "公交站旁商店", "버스 정류장 옆 매점"], 5]] : [[["Convenience store, 1F arrivals", "1階到着のコンビニ", "1楼到达层便利店", "1층 도착장 편의점"], 1], [["Convenience store, 3F", "3階のコンビニ", "3楼便利店", "3층 편의점"], 4], [["Store by the bus stops", "バス乗り場横の売店", "公交站旁商店", "버스 승차장 옆 매점"], 5]]).map(([n, m], i) => html`<div key=${i} className="flex items-center gap-3 py-2.5"><span className="size-8 rounded-full bg-tang font-extrabold grid place-items-center">${i + 1}</span><div className="flex-1"><b className="text-[15px]">${t(n)}</b><div className="text-[13px] text-slate">${t([`${m} min walk`, `徒歩${m}分`, `步行${m}分钟`, `도보 ${m}분`])}</div></div><${Btn} onClick=${demo(t(["Map", "地図", "地图", "지도"]))}>${t(["Go", "行く", "前往", "길찾기"])}<//></div>`)}</div><p className="text-[13px] text-slate mt-2">${t(["Sample locations", "場所は例です", "示例位置", "예시 위치예요"])}</p><//>`;
   if (sheet.type === "album") return html`<${Sheet} title=${t(KIND.rental.n)} onClose=${close}><${Photos} item=${sheet.item} big/><//>`;
   if (sheet.type === "place") return html`<${PlaceSheet} k=${sheet.k} onClose=${close}/>`;
   if (sheet.type === "photo") return html`<${Sheet} title=${t(["Check with a photo", "写真で確認", "拍照查看", "사진으로 확인하기"])} onClose=${close}>${busy ? html`<div className="py-12 text-center text-pine"><div className="wave"><i/><i/><i/><i/></div><p className="mt-4 font-bold">${t(["Reading the photo…", "写真を読み取り中…", "正在识别…", "사진을 읽고 있어요…"])}</p></div>` : html`<label className="relative flex items-center justify-center gap-2 min-h-14 rounded-xl bg-navy text-white font-bold cursor-pointer focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-pine"><${Icon} n="cam"/>${t(["Take or choose a photo", "写真を撮る・選ぶ", "拍照或选择照片", "사진 찍기 · 고르기"])}<input id="photo" type="file" accept="image/*" aria-label=${t(["Take or choose a photo", "写真を撮る・選ぶ", "拍照或选择照片", "사진 찍기 · 고르기"])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" onChange=${e => { const f = e.target.files[0]; e.target.value = ""; read(f); }}/></label>
       ${bad && html`<p role="alert" className="mt-2 text-sm font-bold text-rust">${t(bad)}</p>`}
       <p className="mt-2 text-[13px] text-slate">${t(["Price notes, meters, rental contracts, bus notices. Photos go to Google AI: cover names, phone and licence numbers.", "料金メモ・メーター・レンタカー契約書・運休案内など。写真はGoogle AIに送信されます。氏名・電話・免許番号は隠してください。", "报价单、计价器、租车合同、停运通知等。照片会发送到谷歌AI,请遮住姓名、电话和驾照号码。", "요금 메모, 미터기, 렌터카 계약서, 운행 안내문 등. 사진은 구글 AI로 전송되니 이름·전화번호·면허번호는 가려 주세요."])}</p>
-      <h3 className="mt-5 mb-2 text-sm font-bold text-slate">${t(["Or try a sample", "サンプルで試す", "或试用示例", "사진이 없다면 예시로 체험"])}</h3><div className="grid grid-cols-3 gap-2">${[["taxi", "taxi", ["Price note", "料金メモ", "报价单", "요금 메모"]], ["rental", "doc", ["Rental contract", "契約書", "租车合同", "계약서"]], ["weather", "bus", ["Bus notice", "運休案内", "停运通知", "운행 안내문"]]].map(([id, ic, n]) => html`<button type="button" key=${id} onClick=${() => { setBusy(true); const done = sheet.sample; tm.current = setTimeout(() => { setBusy(false); setSheet(null); done(id); }, 1100); }} className="rounded-2xl border border-line p-2 pb-3 text-sm font-bold"><span className="h-16 mb-2 rounded-xl bg-peel text-rust grid place-items-center"><${Icon} n=${ic} s=${34}/></span>${t(n)}</button>`)}</div>`}<//>`;
+      <h3 className="mt-5 mb-2 text-sm font-bold text-slate">${t(["Or try a sample", "サンプルで試す", "或试用示例", "사진이 없다면 예시로 체험"])}</h3><div className="grid grid-cols-3 gap-2">${[["taxi", "taxi", ["Price note", "料金メモ", "报价单", "요금 메모"]], ["rental", "doc", ["Rental contract", "契約書", "租车合同", "계약서"]], ["weather", "bus", ["Bus notice", "運休案内", "停运通知", "운행 안내문"]]].map(([id, ic, n]) => html`<button type="button" key=${id} onClick=${async () => { setBusy(true); try { const f = await limit(fetch(`samples/${id}.jpg`), 8000); await read(await f.blob()); } catch (e) { setBusy(false); setBad(WHY.fail); } }} className="rounded-2xl border border-line p-2 pb-3 text-sm font-bold"><img src=${`samples/${id}.jpg`} alt="" className="w-full h-16 mb-2 rounded-xl object-cover object-top border border-line"/>${t(n)}</button>`)}</div>`}<//>`;
   return null;
 }
 
