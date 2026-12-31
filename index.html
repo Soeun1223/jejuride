@@ -79,7 +79,7 @@ function fare(km, night) {
 }
 const judge = (asked, f) => asked > f.high * 1.2 ? "high" : asked > f.high ? "bit" : asked < f.low * 0.7 ? "low" : "ok";
 
-/* 장소와 구간 거리(km)는 목데이터 */
+/* 구간 거리(km)는 카카오모빌리티를 못 부를 때 쓰는 예비 값. 2026-12-31 카카오모빌리티 길찾기로 확인 */
 const PLACES = [
   { id: "airport", n: ["Jeju Airport Gate 3", "済州空港 3番ゲート", "济州机场3号门", "제주공항 3번 게이트"], sh: ["Airport", "空港", "机场", "제주공항"], re: "jeju airport|airport|空港|机场|공항" },
   { id: "city", n: ["Jeju City", "済州市内", "济州市区", "제주시내"], re: "jeju city|downtown|済州市内|済州市|济州市区|济州市|제주시내|제주시|시내" },
@@ -88,10 +88,10 @@ const PLACES = [
   { id: "seogwipo", n: ["Seogwipo", "西帰浦", "西归浦", "서귀포"], re: "seogwipo|西帰浦|西归浦|서귀포" },
   { id: "seongsan", n: ["Seongsan", "城山", "城山", "성산"], re: "seongsan|城山|성산" },
 ];
-const KM = { "airport-city": 5, "airport-aewol": 25, "airport-jungmun": 38, "airport-seogwipo": 41, "airport-seongsan": 47, "city-aewol": 27, "city-jungmun": 40, "city-seogwipo": 38, "city-seongsan": 43, "aewol-jungmun": 30, "aewol-seogwipo": 42, "aewol-seongsan": 68, "jungmun-seogwipo": 14, "jungmun-seongsan": 58, "seogwipo-seongsan": 45 };
+const KM = { "airport-city": 5.3, "airport-aewol": 20, "airport-jungmun": 39, "airport-seogwipo": 53, "airport-seongsan": 51.4, "city-aewol": 23.8, "city-jungmun": 40.9, "city-seogwipo": 50.2, "city-seongsan": 42.8, "aewol-jungmun": 32.3, "aewol-seogwipo": 46.3, "aewol-seongsan": 64.9, "jungmun-seogwipo": 16.2, "jungmun-seongsan": 60.9, "seogwipo-seongsan": 47.7 };
 const place = id => PLACES.find(x => x.id === id);
 const short = x => x.sh || x.n;
-/* 카카오모빌리티 길찾기로 받은 실제 거리·택시요금(api/fare.js). 못 받으면 위 예시 거리와 요금표 계산식을 씀 */
+/* 카카오모빌리티 길찾기로 받은 실제 거리·택시요금(api/fare.js). 못 받으면 위 예비 거리와 요금표 계산식을 씀 */
 const LIVE = {};
 const liveOf = (a, b) => LIVE[a + "-" + b] || null;
 async function loadFare(a, b) {
