@@ -23,6 +23,7 @@ const system = (kind, ui, clock, night, route) => [
   '- amount: the price in Korean won that the traveler was asked to pay or that the photo shows as the total, as a whole number (5만 원 = 50000). 0 if none. Never guess.',
   `- from, to: start and destination only if THIS message or photo names them and they are on this list: ${HINT}. Otherwise "none". Never copy the places selected in the app and never guess.`,
   `- fromName, toName: if the stated start or destination is a more specific or different place on Jeju (a hotel, cafe, beach, village), its Hangul name as Korean maps list it; then set from/to to "none". Otherwise empty.`,
+  '- fromSaid, toSaid: the exact words in this message or photo that name the start and the destination, copied letter by letter. Empty if the message does not name one; then from/to must be "none" and fromName/toName empty.',
   `- fromLabel, toLabel: that same name in ${LANGS[ui]}. Otherwise empty.`,
   `- answer: one short sentence that answers this traveler's exact situation first. Friendly, as if you are standing next to them.`,
   '- steps: 2 or 3 short things to do now, in order, each one short sentence. Each must be specific to this situation: name the place, card, price, word to say or number to call. No filler such as "check the details" or "contact them if you have questions".',
@@ -45,7 +46,7 @@ export async function handle(request, deps = {}) {
   const a = s(body.from, 40), b = s(body.to, 40), route = a || b ? `Selected in the app: from "${a || 'not chosen'}" to "${b || 'not chosen'}". Use it when the traveler does not say otherwise.` : '';
 
   const str = { type: 'STRING' }, place = { type: 'STRING', enum: [...PLACES, 'none'] };
-  const properties = { ...(kind === 'audio' && { heard: str }), lang: str, scene: { type: 'STRING', enum: SCENES }, topic: { type: 'STRING', enum: TOPICS }, amount: { type: 'INTEGER' }, from: place, to: place, fromName: str, toName: str, fromLabel: str, toLabel: str, facts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: str, value: str }, required: ['label', 'value'] } }, answer: str, steps: { type: 'ARRAY', items: str } };
+  const properties = { ...(kind === 'audio' && { heard: str }), lang: str, scene: { type: 'STRING', enum: SCENES }, topic: { type: 'STRING', enum: TOPICS }, amount: { type: 'INTEGER' }, from: place, to: place, fromName: str, toName: str, fromLabel: str, toLabel: str, fromSaid: str, toSaid: str, facts: { type: 'ARRAY', items: { type: 'OBJECT', properties: { label: str, value: str }, required: ['label', 'value'] } }, answer: str, steps: { type: 'ARRAY', items: str } };
   const r = await askGemini({
     tag: 'ask', system: system(kind, ui, kst.toISOString().slice(11, 16), hour >= 22 || hour < 4, route),
     parts: kind === 'text' ? [{ text }] : [{ inlineData: kind === 'audio' ? { mimeType: 'audio/wav', data: audio } : { mimeType: 'image/jpeg', data: image } }],
@@ -54,14 +55,17 @@ export async function handle(request, deps = {}) {
   if (r.error) return r.error;
 
   const d = r.data, amount = Math.round(Number(d.amount)), miss = [];
-  const pick = async (id, name, label) => {
+  // AI가 말에 없는 장소를 지어내는 일이 있어서, 실제로 나온 낱말일 때만 받음
+  const flat = x => s(x, 400).toLowerCase().replace(/[\s"'“”.,!?·、。，！？]/g, ''), source = kind === 'text' ? flat(text) : kind === 'audio' ? flat(d.heard) : null;
+  const pick = async (id, name, label, said) => {
+    said = flat(said); if (!said || (source !== null && !source.includes(said))) return null;
     if (PLACES.includes(id)) return id;
     name = s(name, 60); if (!/[가-힣]/.test(name)) return null;
     const f = await searchPlaces(name, { ...deps, timeoutMs: 2500 }), p = f.places?.[0];
     if (!p) { miss.push(name); return null; }
     return { name: p.name, label: s(label, 60) || p.name, x: p.x, y: p.y };
   };
-  const [from, to] = await Promise.all([pick(d.from, d.fromName, d.fromLabel), pick(d.to, d.toName, d.toLabel)]);
+  const [from, to] = await Promise.all([pick(d.from, d.fromName, d.fromLabel, d.fromSaid), pick(d.to, d.toName, d.toLabel, d.toSaid)]);
   const out = {
     scene: SCENES.includes(d.scene) ? d.scene : 'other', topic: TOPICS.includes(d.topic) ? d.topic : 'other', amount: amount >= 1000 && amount < 10_000_000 ? amount : null, from, to: to && JSON.stringify(to) === JSON.stringify(from) ? null : to, answer: s(d.answer, 400),
     steps: Array.isArray(d.steps) ? d.steps.map(x => s(x, 200).replace(/^\d[.)]\s*/, '')).filter(Boolean).slice(0, 3) : [],

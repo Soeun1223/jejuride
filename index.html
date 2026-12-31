@@ -27,7 +27,13 @@
 <style>
   html, body { margin: 0; height: 100%; }
   body { background: #e3edee; color: #12263f; word-break: keep-all; overflow-wrap: anywhere; }
-  :lang(ja), :lang(zh) { word-break: normal; }
+  :lang(ja), :lang(zh), :lang(yue) { word-break: normal; }
+  /* 한자는 언어마다 글꼴이 달라서 따로 지정. 섞이면 글자마다 굵기가 달라짐 */
+  :lang(ko) { font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, sans-serif; }
+  :lang(en) { font-family: "Pretendard", system-ui, "Noto Sans KR", "Noto Sans CJK KR", sans-serif; }
+  :lang(ja) { font-family: "Pretendard", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic", system-ui, sans-serif; }
+  :lang(zh) { font-family: "Pretendard", "PingFang SC", "Noto Sans SC", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, sans-serif; }
+  :lang(yue) { font-family: "Pretendard", "PingFang HK", "Noto Sans HK", "Noto Sans CJK HK", "Microsoft JhengHei", system-ui, sans-serif; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   select:focus-visible, button:focus-visible, input:focus-visible, a:focus-visible, textarea:focus-visible { outline: 3px solid #0b6b58; outline-offset: 2px; }
   input.bare:focus-visible { outline: none; } .fbox:focus-within { outline: 3px solid #0b6b58; outline-offset: 2px; }
@@ -729,9 +735,9 @@ function Pane({ turns, mine, view, retry, empty, children, bg, flip, head, grow 
   const ref = useRef(), end = turns[turns.length - 1]; useEffect(() => { if (ref.current) ref.current.scrollTop = ref.current.scrollHeight; }, [turns.length, end && end.state]);
   /* 아래 버튼·안내가 늘어 대화 칸이 줄어도 마지막 말이 가려지지 않게 */
   useEffect(() => { const el = ref.current, ro = new ResizeObserver(() => { el.scrollTop = el.scrollHeight; }); ro.observe(el); return () => ro.disconnect(); }, []);
-  return html`<section className=${"pane min-h-0 flex flex-col px-4 " + (mine === "staff" ? "py-4" : "py-3") + " transition-transform duration-300 " + bg} style=${{ flex: `${grow} 1 0%`, transform: flip ? "rotate(180deg)" : undefined }}>${head}
+  return html`<section lang=${mine === "staff" ? "ko" : undefined} className=${"pane min-h-0 flex flex-col px-4 " + (mine === "staff" ? "py-4" : "py-3") + " transition-transform duration-300 " + bg} style=${{ flex: `${grow} 1 0%`, transform: flip ? "rotate(180deg)" : undefined }}>${head}
     <div ref=${ref} className="noscroll flex-1 min-h-0 overflow-y-auto flex flex-col gap-1.5 py-2">${!turns.length && html`<div className="empty m-auto text-center text-lg font-bold px-4">${empty}</div>`}
-      ${turns.map((x, i) => { const last = i === turns.length - 1, me = x.who === mine, w = view(x); return html`<button type="button" key=${x.key || i} disabled=${x.state === "wait"} onClick=${() => x.state === "fail" ? retry(x) : speak(w.text, w.voice)} className=${`rounded-2xl px-3.5 py-2 text-left flex items-center gap-2 max-w-[92%] ${me ? "self-end bg-navy text-white" : "self-start bg-white text-navy"} ${last ? "snap text-lg font-bold leading-snug" : "text-sm"} ${i === 0 ? "mt-auto" : ""}`}><span dir="auto">${w.text}${w.note && html`<span className="block text-[13px] font-medium opacity-80">${w.note}</span>`}</span>${last && !x.state && html`<${Icon} n="ear" s=${18}/>`}</button>`; })}
+      ${turns.map((x, i) => { const last = i === turns.length - 1, me = x.who === mine, w = view(x); return html`<button type="button" key=${x.key || i} disabled=${x.state === "wait"} onClick=${() => x.state === "fail" ? retry(x) : speak(w.text, w.voice)} className=${`rounded-2xl px-3.5 py-2 text-left flex items-center gap-2 max-w-[92%] ${me ? "self-end bg-navy text-white" : "self-start bg-white text-navy"} ${last ? "snap text-lg font-bold leading-snug" : "text-sm"} ${i === 0 ? "mt-auto" : ""}`}><span dir="auto" lang=${w.voice ? w.voice.replace(/^(zh-HK)$/, "yue").split("-")[0] : undefined}>${w.text}${w.note && html`<span className="block text-[13px] font-medium opacity-80">${w.note}</span>`}</span>${last && !x.state && html`<${Icon} n="ear" s=${18}/>`}</button>`; })}
     </div>${children}</section>`;
 }
 function Talk() {
