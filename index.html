@@ -419,7 +419,7 @@ async function viaBrowser(text, a, b, wait) {
     if (st === "available") await limit(x.job, 5000);
   }
   const x = packs[k]; if (!x || (!x.ready && !wait)) return null;
-  const tr = await limit(x.job, 60000); return tr && limit(tr.translate(text), 8000);
+  const tr = await limit(x.job, 20000); return tr && limit(tr.translate(text), 8000);
 }
 async function viaWeb(text, a, b) {
   const code = ["en", "ja", "zh-CN", "ko"];
