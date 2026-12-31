@@ -153,7 +153,7 @@ const P = {
   key: "M8 11a5 5 0 1 0 0 10 5 5 0 0 0 0-10M11.500 12.500L21 3M16 8l3 3", wind: "M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7a2 2 0 1 1-2 2",
   mic: "M9 4h6v9H9zM5 11a7 7 0 0 0 14 0M12 18v3", cam: "M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7",
   send: "M5 12h14M13 6l6 6-6 6", pin: "M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12zM12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
-  x: "M6 6l12 12M18 6L6 18", swap: "M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4", down: "M6 9l6 6 6-6", turn: "M4 9a8 8 0 0 1 15-1M20 4v5h-5M20 15a8 8 0 0 1-15 1M4 20v-5h5", ear: "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11",
+  person: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4.500 20.500a7.500 7.500 0 0 1 15 0", x: "M6 6l12 12M18 6L6 18", swap: "M8 4v16M8 20l-4-4M8 20l4-4M16 20V4M16 4l-4 4M16 4l4 4", down: "M6 9l6 6 6-6", turn: "M4 9a8 8 0 0 1 15-1M20 4v5h-5M20 15a8 8 0 0 1-15 1M4 20v-5h5", ear: "M4 10v4h4l5 4V6L8 10zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11",
   save: "M6 3h12v18l-6-4-6 4z", doc: "M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3", phone: "M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4c-9 1-16-6-15-15z",
   copy: "M8 8h12v12H8zM16 8V4H4v12h4", bin: "M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13", card: "M3 6h18v12H3zM3 10h18M6 15h4",
 };
@@ -269,30 +269,42 @@ const TALK = {
       done: { k: "네, 적어 드렸습니다.", t: ["Done, it's written down.", "はい、書きました。", "好,写好了。"], r: [] },
     },
   },
-  weather: {
-    who: "직원", start: ["run", "alt"],
+  help: {
+    who: "도와주는 분", start: ["help", "sick"],
     r: {
-      run: { t: ["Is the bus running now?", "今バスは動いていますか?", "现在公交还开吗?", "지금 버스 다니나요?"], a: ["stop", "late"] },
-      alt: { t: ["Is there another way to {D}?", "{D}へ他の行き方は?", "去{D}还有别的路线吗?", "{D} 가는 다른 방법 있나요?"], a: ["inland", "taxi"] },
-      where: { t: ["Where is the stop?", "乗り場はどこですか?", "车站在哪?", "정류장이 어디예요?"], a: ["there"] },
+      help: { t: ["Excuse me, could you help me?", "すみません、助けてもらえますか?", "您好,能帮帮我吗?", "저기요, 좀 도와주실 수 있나요?"], a: ["sure", "hurry"] },
+      sick: { t: ["I'm hurt or sick. Please call 119.", "具合が悪いです。119に電話してください。", "我受伤或不舒服,请帮我打119。", "아프거나 다쳤어요. 119에 전화해 주세요."], a: ["c119", "walk"] },
+      lost: { t: ["I'm lost. How do I get to {D}?", "道に迷いました。{D}へはどう行きますか?", "我迷路了,去{D}怎么走?", "길을 잃었어요. {D}까지 어떻게 가나요?"], a: ["stop", "ride"] },
+      nobus: { t: ["The bus isn't coming. How else can I get to {D}?", "バスが来ません。{D}へ他の行き方は?", "公交不来。去{D}还有别的办法吗?", "버스가 안 와요. {D}까지 다른 방법이 있나요?"], a: ["ride", "stop"] },
+      wallet: { t: ["I lost my wallet or passport.", "財布かパスポートをなくしました。", "我的钱包或护照丢了。", "지갑이나 여권을 잃어버렸어요."], a: ["station", "c112"] },
+      phone: { t: ["My phone is dead. May I make a call?", "電池が切れました。電話を借りられますか?", "手机没电了,能借用电话吗?", "휴대폰이 꺼졌어요. 전화 한 통만 써도 될까요?"], a: ["use", "store"] },
+      unsafe: { t: ["I feel unsafe. Please call 112.", "危険を感じます。112に電話してください。", "我感到不安全,请帮我打112。", "위험한 것 같아요. 112에 신고해 주세요."], a: ["c112", "stay"] },
       call: { t: ["Could you call a taxi for me?", "タクシーを呼んでもらえますか?", "能帮我叫出租车吗?", "택시 좀 불러 주실 수 있나요?"], a: ["callok"] },
-      wait: { t: ["How long should I wait?", "どのくらい待ちますか?", "要等多久?", "얼마나 기다려야 해요?"], a: ["forty"] },
+      show: { t: ["Could you show me on the map?", "地図で教えてもらえますか?", "能在地图上指给我看吗?", "지도에서 알려 주실 수 있나요?"], a: ["here"] },
+      thanks: { t: ["Thank you so much.", "本当にありがとうございます。", "太感谢您了。", "정말 감사합니다."], a: ["bye"] },
     },
     a: {
-      stop: { k: "바람 때문에 지금은 안 다녀요.", t: ["Not now, because of the wind.", "強風で今は止まっています。", "因为大风,现在停了。"], r: ["alt", "wait"] },
-      late: { k: "다니는데 많이 늦어요.", t: ["Yes, but it's very late.", "動いていますが、かなり遅れています。", "在开,但晚点很多。"], r: ["wait", "alt"] },
-      inland: { k: "안쪽 도로로 가는 버스는 다녀요.", t: ["The inland-road bus is still running.", "内陸側のバスは動いています。", "走内陆的公交还在开。"], r: ["where", "call"] },
-      taxi: { k: "지금은 택시가 제일 빨라요.", t: ["A taxi is fastest right now.", "今はタクシーが一番早いです。", "现在打车最快。"], r: ["call", "where"] },
-      there: { k: "길 건너 편의점 앞이에요.", t: ["Across the road, by the convenience store.", "道の向かい、コンビニの前です。", "马路对面便利店前。"], r: [] },
-      callok: { k: "네, 불러 드릴게요.", t: ["Sure, I'll call one.", "はい、呼びますね。", "好,我帮您叫。"], r: [] },
-      forty: { k: "40분 정도 걸릴 거예요.", t: ["About 40 minutes.", "40分くらいです。", "大约40分钟。"], r: ["call"] },
+      sure: { k: "네, 무슨 일이세요?", t: ["Sure. What's wrong?", "はい、どうしましたか?", "好的,怎么了?"], r: ["lost", "nobus", "wallet", "phone", "unsafe", "sick"] },
+      hurry: { k: "죄송해요, 제가 지금 급해서요.", t: ["Sorry, I'm in a hurry.", "すみません、急いでいます。", "抱歉,我现在很急。"], r: [] },
+      c119: { k: "네, 바로 119에 전화할게요.", t: ["OK, I'll call 119 right now.", "はい、すぐ119に電話します。", "好,我马上打119。"], r: ["thanks"] },
+      walk: { k: "가까운 병원까지 같이 가 드릴까요?", t: ["Shall I go with you to a nearby hospital?", "近くの病院まで一緒に行きましょうか?", "要我陪您去附近的医院吗?"], r: ["thanks", "call"] },
+      stop: { k: "가까운 정류장에서 버스를 타시면 돼요.", t: ["You can take a bus from the nearest stop.", "近くの停留所からバスに乗れます。", "在附近的车站坐公交就行。"], r: ["show", "call", "thanks"] },
+      ride: { k: "택시 타시는 게 제일 빨라요.", t: ["A taxi is the fastest way.", "タクシーが一番早いです。", "打车最快。"], r: ["call", "thanks"] },
+      station: { k: "가까운 파출소에 같이 가 드릴게요.", t: ["I'll go with you to the nearest police station.", "近くの交番まで一緒に行きます。", "我陪您去附近的派出所。"], r: ["thanks"] },
+      c112: { k: "네, 112에 신고해 드릴게요.", t: ["OK, I'll call 112 (police).", "はい、112(警察)に電話します。", "好,我帮您打112报警。"], r: ["thanks"] },
+      use: { k: "네, 제 전화 쓰세요.", t: ["Sure, use my phone.", "はい、私の電話を使ってください。", "好,用我的电话吧。"], r: ["thanks"] },
+      store: { k: "편의점에서 충전할 수 있어요.", t: ["You can charge it at a convenience store.", "コンビニで充電できます。", "可以在便利店充电。"], r: ["show", "thanks"] },
+      stay: { k: "저랑 같이 계세요. 도와드릴게요.", t: ["Stay with me. I'll help you.", "一緒にいてください。お手伝いします。", "和我待在一起,我来帮您。"], r: ["thanks"] },
+      callok: { k: "네, 불러 드릴게요.", t: ["Sure, I'll call one.", "はい、呼びますね。", "好,我帮您叫。"], r: ["thanks"] },
+      here: { k: "네, 여기예요.", t: ["Sure, it's here.", "はい、ここです。", "好,在这里。"], r: ["thanks"] },
+      bye: { k: "아니에요, 조심히 가세요.", t: ["You're welcome. Take care.", "いいえ、お気をつけて。", "不客气,路上小心。"], r: [] },
     },
   },
 };
 
 const fill = (s, v, i) => s.replace("{D}", () => short(place(v.D))[i]).replace("{M}", v.M).replace("{A}", v.A);
 function talkVars(id, route, amount) {
-  const D = route.to || { taxi: "aewol", bus: "jungmun", weather: "seogwipo", rental: "aewol" }[id];
+  const D = route.to || { taxi: "aewol", bus: "jungmun", help: "city", rental: "aewol" }[id];
   const km = kmOf(route.from, D);
   return { D, M: km ? midOf(routeFare(route.from, D, km)).toLocaleString("en-US") : null, A: (amount || 50000).toLocaleString("en-US") };
 }
@@ -456,7 +468,7 @@ function WeatherResult({ r }) {
     ${a && b && html`<${TaxiResult} r=${{ amount: null }} brief late=${late}/>`}
     ${a && html`<${BusNow} id=${route.from}/>`}
     <${Card} i=${2} c="p-4 grid gap-2"><${TransitLink}/>${km && html`<${Btn} icon="taxi" onClick=${() => setSheet({ type: "calls", live: true, km, dest: short(b) })}>${t(["Call a taxi", "タクシーを呼ぶ", "叫出租车", "택시 부르기"])}<//>`}
-      <${Btn} icon="talk" onClick=${() => openTalk("weather")}>${t(["Ask someone nearby", "近くの人に聞く", "问附近的人", "근처 직원에게 물어보기"])}<//><//>`;
+      <${Btn} icon="talk" onClick=${() => openTalk("help")}>${t(["Ask a local for help", "近くの人に助けを求める", "向路人求助", "주변 사람에게 도움 요청하기"])}<//><//>`;
 }
 /* AI 답변: 제주마가 말해 줌 */
 function AiCard({ ai }) {
@@ -801,7 +813,7 @@ function Talk() {
       <${Composer} ...${box("staff", 3)} hot onTyping=${setTyping}/></div>
     <//>
     <div className="flex items-center gap-1 px-2 py-1.5 bg-white border-y border-line">
-      <div className="flex flex-1 gap-1" role="group">${Object.entries(SCENES).map(([id, s]) => html`<button type="button" key=${id} aria-label=${t(s.name)} aria-pressed=${talk.id === id} onClick=${() => pick(id)} className=${"h-11 flex-1 max-w-11 rounded-xl grid place-items-center " + (talk.id === id ? "bg-navy text-white" : "text-slate")}><${Icon} n=${s.icon}/></button>`)}</div>
+      <div className="flex flex-1 gap-1" role="group">${[["taxi", SCENES.taxi], ["bus", SCENES.bus], ["rental", SCENES.rental], ["help", { icon: "person", name: ["Ask a local for help", "近くの人に助けを求める", "向路人求助", "주변 사람에게 도움 요청"] }]].map(([id, s]) => html`<button type="button" key=${id} aria-label=${t(s.name)} aria-pressed=${talk.id === id} onClick=${() => pick(id)} className=${"h-11 flex-1 max-w-11 rounded-xl grid place-items-center " + (talk.id === id ? "bg-navy text-white" : "text-slate")}><${Icon} n=${s.icon}/></button>`)}</div>
       <button type="button" aria-pressed=${flip} onClick=${() => setFlip(!flip)} className=${"h-11 rounded-xl px-2.5 flex items-center gap-1 whitespace-nowrap text-sm font-bold " + (flip ? "bg-mint text-pine" : "bg-mist")}><${Icon} n="turn" s=${18}/>180°</button>
       <button type="button" disabled=${!turns.length || turns.some(x => x.state === "wait")} onClick=${() => save({ kind: "talk", scene: talk.id, who: D.who, log: turns.map(x => (x.who === "me" ? "여행객: " : D.who + ": ") + view("staff")(x).text) })} className="h-11 rounded-xl px-2.5 flex items-center gap-1 whitespace-nowrap text-sm font-bold bg-mist disabled:opacity-40"><${Icon} n="save" s=${18}/>${t(["Save", "保管", "保存", "보관"])}</button></div>
     <${Pane} turns=${turns} mine="me" view=${view("me")} retry=${retry} bg="bg-foam" grow=${1.35} head=${html`<div className="flex justify-between items-center gap-2"><span className="text-xs text-slate truncate">${t(["Sent to Google AI", "Google AIに送信", "发送至谷歌AI", "구글 AI로 전송돼요"])}</span><label className="relative flex items-center gap-1 h-7 rounded-lg bg-white border border-line pl-2.5 pr-1.5 text-[13px] font-bold text-pine focus-within:outline-3 focus-within:outline-pine"><span>${guest.fixed ? langName(guest.fixed) : guest.seen ? t([`${langName(guest.seen)} detected`, `${langName(guest.seen)}を検出`, `已识别:${langName(guest.seen)}`, `${langName(guest.seen)}로 감지됨`]) : t(["Auto-detect language", "言語を自動検出", "自动识别语言", "언어 자동 감지"])}</span><${Icon} n="down" s=${14}/>
