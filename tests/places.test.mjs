@@ -30,9 +30,9 @@ test('카카오가 꺼져 있어도 공공데이터 키가 있으면 관광공�
 });
 test('버스 도착: 가까운 정류장부터, 이른 버스부터. 키가 없으면 NO_KEY', async () => {
   const ok = item => Response.json({ response: { header: { resultCode: '00' }, body: { items: item ? { item } : '' } } }), seen = [];
-  const f = async u => { seen.push(String(u)); return u.includes('BusSttnInfo/GetCrdnt') ? ok([{ nodeid: 'B', nodenm: '먼곳', citycode: 39, gpslong: 126.496, gpslati: 33.507 }, { nodeid: 'A', nodenm: '공항', citycode: 39, gpslong: 126.4931, gpslati: 33.507 }]) : u.includes('nodeId=A') ? ok([{ routeno: 365, arrtime: 600, arrprevstationcnt: 5 }, { routeno: '316', arrtime: 100, arrprevstationcnt: 1 }]) : ok(null); };
+  const f = async u => { seen.push(String(u)); return u.includes('BusSttnInfo/GetCrdnt') ? ok([{ nodeid: 'B', nodenm: '먼곳', citycode: 39, gpslong: 126.496, gpslati: 33.507 }, { nodeid: 'A', nodenm: '공항', citycode: 39, gpslong: 126.4931, gpslati: 33.507 }]) : u.includes('nodeId=A') ? ok([{ routeno: 365, arrtime: 600, arrprevstationcnt: 5 }, { routeno: '316', arrtime: 100, arrprevstationcnt: 2 }, { routeno: '316', arrtime: 900, arrprevstationcnt: 9 }, { routeno: '43-2', arrtime: 5, arrprevstationcnt: 1 }]) : ok(null); };
   const [s, b] = await get(bus, 'bus?at=126.4930,33.5070', { fetchImpl: f });
-  assert.equal(s, 200); assert.deepEqual(b.stops.map(x => x.name), ['공항', '먼곳']); assert.deepEqual(b.stops[0].buses, [{ no: '316', minutes: 2, stops: 1 }, { no: '365', minutes: 10, stops: 5 }]); assert.match(seen[0], /serviceKey=a%2Bb%3D/);
+  assert.equal(s, 200); assert.deepEqual(b.stops.map(x => x.name), ['공항', '먼곳']); assert.deepEqual(b.stops[0].buses, [{ no: '316', minutes: 2, stops: 2 }, { no: '365', minutes: 10, stops: 5 }]); assert.match(seen[0], /serviceKey=a%2Bb%3D/);
   assert.equal((await get(bus, 'bus?at=126.5,33.5', { env: {} }))[1].code, 'NO_KEY');
   assert.equal((await get(bus, 'bus?at=127.0,37.5'))[0], 400);
   assert.equal((await get(bus, 'bus?at=126.51,33.5', { fetchImpl: async () => new Response('<OpenAPI_ServiceResponse><returnAuthMsg>SERVICE_KEY_IS_NOT_REGISTERED_ERROR</returnAuthMsg></OpenAPI_ServiceResponse>') }))[1].why, 'SERVICE_KEY_IS_NOT_REGISTERED_ERROR');
