@@ -45,6 +45,8 @@ export async function handle(request, { fetchImpl = fetch, env = process.env, no
 
   const key = String(env.HASA_API_KEY ?? '').trim();
   if (!key) { console.error('[translate] 환경 변수가 없습니다: HASA_API_KEY'); return reply(500, { code: 'NO_KEY' }); }
+  // 가려진 키(••••)나 한글·줄바꿈이 섞인 값을 붙여 넣은 경우. 값 자체는 로그에 남기지 않음
+  if (!/^[\x21-\x7e]+$/.test(key)) { console.error('[translate] HASA_API_KEY에 쓸 수 없는 글자가 있습니다. 키를 다시 복사해 넣으세요'); return reply(500, { code: 'BAD_KEY_FORMAT' }); }
 
   const id = `${from}>${to}:${text}`;
   if (cache.has(id)) return reply(200, { text: cache.get(id) });
@@ -72,8 +74,8 @@ export async function handle(request, { fetchImpl = fetch, env = process.env, no
     return reply(200, { text: out });
   } catch (e) {
     const slow = e?.name === 'TimeoutError' || e?.name === 'AbortError';
-    console.error(`[translate] ${slow ? '시간 초과' : '연결 실패'}`);
-    return reply(slow ? 504 : 502, { code: slow ? 'TIMEOUT' : 'AI_DOWN' });
+    console.error(`[translate] ${slow ? '시간 초과' : '연결 실패'} ${e?.name ?? ''} ${e?.cause?.code ?? ''}`);
+    return reply(slow ? 504 : 502, { code: slow ? 'TIMEOUT' : 'AI_DOWN', cause: e?.cause?.code });
   }
 }
 export default { fetch: request => handle(request) };

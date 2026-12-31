@@ -22,6 +22,7 @@ test('잘못된 입력과 다른 사이트는 거절', async () => {
 });
 test('키 없음·AI 오류·시간 초과·빈 답', async () => {
   assert.equal((await go(b('k'), { env: {} }))[1].code, 'NO_KEY');
+  assert.equal((await go(b('k'), { env: { HASA_API_KEY: 'ab••••cd' } }))[1].code, 'BAD_KEY_FORMAT');
   assert.equal((await go(b('e'), { fetchImpl: async () => new Response('', { status: 403 }) }))[0], 502);
   assert.equal((await go(b('t'), { timeoutMs: 20, fetchImpl: (u, o) => new Promise((_, no) => { const hold = setTimeout(() => {}, 1000); o.signal.addEventListener('abort', () => { clearTimeout(hold); no(o.signal.reason); }); }) }))[0], 504);
   assert.equal((await go(b('z'), { fetchImpl: ai('') }))[1].code, 'BAD_ANSWER');
