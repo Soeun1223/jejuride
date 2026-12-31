@@ -51,12 +51,18 @@ test('한도를 넘긴 모델은 다음 모델로, 틀린 키는 바로 중단',
   let n = 0; const bad = async () => { n++; return Response.json({ error: { status: 'INVALID_ARGUMENT', details: [{ reason: 'API_KEY_INVALID' }] } }, { status: 400 }); };
   assert.equal((await go(b('badkey'), { fetchImpl: bad }))[1].why, 'API_KEY_INVALID'); assert.equal(n, 1);
 });
-test('질문 이해: 값을 검사하고 목록 밖 장소·이상한 금액은 버림', async () => {
-  const d = { scene: 'taxi', amount: 50000, from: 'none', to: 'aewol', facts: [{ label: 'a', value: 'b' }], answer: '미터기로 가 달라고 하세요.' };
-  assert.deepEqual(await goAsk({ text: '애월 5만원' }, { fetchImpl: ai(d) }), [200, { scene: 'taxi', amount: 50000, from: null, to: 'aewol', answer: d.answer, facts: [] }]);
-  const odd = (await goAsk({ text: 'x' }, { fetchImpl: ai({ ...d, scene: 'hack', amount: 5, from: 'aewol', to: 'aewol' }) }))[1];
+test('질문 이해: 값을 검사하고 목록 밖 장소는 카카오에서 찾음', async () => {
+  const at = { now: () => Date.UTC(2026, 11, 31, 14, 30) + Math.random() }, k = { ...env, KAKAO_REST_API_KEY: 'k' };
+  const d = { scene: 'taxi', topic: 'other', amount: 50000, from: 'none', to: 'aewol', facts: [{ label: 'a', value: 'b' }], answer: '미터기로 가 달라고 하세요.', steps: ['1. 하나', '둘', '', '셋', '넷'] };
+  assert.deepEqual(await goAsk({ text: '애월 5만원' }, { ...at, fetchImpl: ai(d) }), [200, { scene: 'taxi', topic: 'other', amount: 50000, from: null, to: 'aewol', answer: d.answer, steps: ['하나', '둘', '셋'], facts: [] }]);
+  const odd = (await goAsk({ text: 'x' }, { ...at, fetchImpl: ai({ ...d, scene: 'hack', amount: 5, from: 'aewol', to: 'aewol' }) }))[1];
   assert.deepEqual([odd.scene, odd.amount, odd.from, odd.to], ['other', null, 'aewol', null]);
-  assert.equal((await goAsk({ image: WAV, ui: 'ja' }, { fetchImpl: ai(d) }))[1].facts.length, 1);
-  assert.equal((await goAsk({ audio: WAV }, { fetchImpl: ai({ ...d, heard: '' }) }))[0], 422);
+  let prompt; const both = docs => async (u, o) => { if (String(u).includes('dapi.kakao')) return Response.json({ documents: docs }); prompt = JSON.parse(o.body).systemInstruction.parts[0].text; return ai({ ...d, to: 'none', toName: '롯데호텔 제주' + docs.length, toLabel: 'Lotte Hotel' })(u, o); };
+  const hotel = { place_name: '롯데호텔 제주', address_name: '제주특별자치도 서귀포시 색달동', x: '126.41', y: '33.248' };
+  assert.deepEqual((await goAsk({ text: 'y', from: '공항' }, { ...at, env: k, fetchImpl: both([hotel]) }))[1].to, { name: '롯데호텔 제주', label: 'Lotte Hotel', x: 126.41, y: 33.248 });
+  assert.match(prompt, /It is 23:30 in Jeju now\. Taxis charge 20% more/); assert.match(prompt, /from "공항"/);
+  const none = (await goAsk({ text: 'y' }, { ...at, env: k, fetchImpl: both([]) }))[1]; assert.deepEqual([none.to, none.miss], [null, '롯데호텔 제주0']);
+  assert.equal((await goAsk({ image: WAV, ui: 'ja' }, { ...at, fetchImpl: ai(d) }))[1].facts.length, 1);
+  assert.equal((await goAsk({ audio: WAV }, { ...at, fetchImpl: ai({ ...d, heard: '' }) }))[0], 422);
   assert.equal((await goAsk({ text: '' }))[0], 400);
 });
