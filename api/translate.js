@@ -63,9 +63,12 @@ export async function handle(request, { fetchImpl = fetch, env = process.env, no
       signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
-      console.error(`[translate] 오픈하사 status=${res.status}`);
-      // 오픈하사는 키 오류와 동시 요청 한도를 모두 403으로 주기도 함
-      return reply(res.status === 429 ? 429 : 502, { code: 'AI_ERROR', upstream: res.status });
+      // 오픈하사는 키 오류와 동시 요청 한도를 모두 403으로 주기도 해서, 이유 코드(violation_code)까지 읽음
+      const j = await res.json().catch(() => null);
+      const why = String(j?.violation_code ?? j?.error?.code ?? '').replace(/[^\w.-]/g, '').slice(0, 40);
+      console.error(`[translate] 오픈하사 status=${res.status} ${why}`);
+      const busy = res.status === 429 || /limit|rate|quota|concurrent|block/i.test(why);
+      return reply(busy ? 429 : 502, { code: busy ? 'BUSY' : 'AI_ERROR', upstream: res.status, why });
     }
     const out = clean((await res.json())?.choices?.[0]?.message?.content);
     if (!out || out.length > 1000) return reply(502, { code: 'BAD_ANSWER' });
