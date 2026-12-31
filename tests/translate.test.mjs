@@ -32,3 +32,8 @@ test('분당 한도를 넘기면 오픈하사를 부르지 않음', async () => 
   for (let i = 0; i < 12; i++) out.push((await go(b('m' + i), { now, fetchImpl: f }))[0]);
   assert.equal(n, 9); assert.deepEqual(out.slice(9), [429, 429, 429]);
 });
+test('키에 딸려 온 이름·따옴표를 떼어 냄', async () => {
+  let h; const f = async (u, o) => { h = o.headers.Authorization; return ai('ok')(); };
+  await go(b('strip'), { now: () => 9.1e15, env: { HASA_API_KEY: ' HASA_API_KEY="abc-1" ' }, fetchImpl: f });
+  assert.equal(h, 'Bearer abc-1');
+});

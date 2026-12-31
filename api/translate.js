@@ -43,7 +43,8 @@ export async function handle(request, { fetchImpl = fetch, env = process.env, no
   const text = typeof body?.text === 'string' ? body.text.trim() : '', { from, to } = body ?? {};
   if (!text || text.length > MAX_CHARS || !Object.hasOwn(NAMES, from) || !Object.hasOwn(NAMES, to) || from === to) return reply(400, { code: 'INPUT' });
 
-  const key = String(env.HASA_API_KEY ?? '').trim();
+  // .env 한 줄을 통째로 붙여 넣었거나 따옴표·Bearer가 딸려 온 경우를 정리
+  const key = String(env.HASA_API_KEY ?? '').trim().replace(/^HASA_API_KEY\s*=\s*/, '').replace(/^(["'])(.*)\1$/, '$2').replace(/^Bearer\s+/i, '').trim();
   if (!key) { console.error('[translate] 환경 변수가 없습니다: HASA_API_KEY'); return reply(500, { code: 'NO_KEY' }); }
   // 가려진 키(••••)나 한글·줄바꿈이 섞인 값을 붙여 넣은 경우. 값 자체는 로그에 남기지 않음
   if (!/^[\x21-\x7e]+$/.test(key)) { console.error('[translate] HASA_API_KEY에 쓸 수 없는 글자가 있습니다. 키를 다시 복사해 넣으세요'); return reply(500, { code: 'BAD_KEY_FORMAT' }); }
