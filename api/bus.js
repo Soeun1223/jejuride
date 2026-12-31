@@ -19,10 +19,10 @@ export async function handle(request, deps = {}) {
   const id = String(at), hit = cache.get(id); if (hit && now() - hit.time < FRESH) return json(200, hit.body);
   if (!allow(now())) return json(429, { code: 'BUSY' });
   try {
-    const near = (await dataGo('1613000/BusSttnInfoInqireService/getCrdntPrxmtSttnList', { gpsLati: at[1], gpsLong: at[0], numOfRows: '30' }, key, deps))
+    const near = (await dataGo('1613000/BusSttnInfo/GetCrdntPrxmtSttnList', { gpsLati: at[1], gpsLong: at[0], numOfRows: '30' }, key, deps))
       .map(s => ({ id: s.nodeid, city: s.citycode, name: String(s.nodenm ?? ''), meters: meters(at, +s.gpslong, +s.gpslati) })).filter(s => s.id && s.name).sort((a, b) => a.meters - b.meters).slice(0, 4);
     const stops = await Promise.all(near.map(async s => {
-      const all = (await dataGo('1613000/ArvlInfoInqireService/getSttnAcctoArvlPrearngeInfoList', { cityCode: s.city, nodeId: s.id, numOfRows: '30' }, key, deps))
+      const all = (await dataGo('1613000/ArvlInfo/GetSttnAcctoArvlPrearngeInfoList', { cityCode: s.city, nodeId: s.id, numOfRows: '30' }, key, deps))
         .map(b => ({ no: String(b.routeno ?? ''), minutes: Math.round(b.arrtime / 60), stops: +b.arrprevstationcnt || 0 })).filter(b => b.no && b.minutes >= 0).sort((a, b) => a.minutes - b.minutes);
       return { name: s.name, meters: s.meters, buses: all.slice(0, 5) };
     }));
