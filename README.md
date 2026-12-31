@@ -7,7 +7,7 @@
 | `api/translate.js` | 2인 통역: 글·음성 번역, 언어 자동 감지 |
 | `api/ask.js` | 홈: 글·음성·사진 질문 이해 |
 | `api/fare.js` | 택시 예상 요금 |
-| `api/place.js` | 제주 장소 검색 (카카오 로컬) |
+| `api/place.js` | 제주 장소 검색 (카카오 로컬, 안 되면 오픈스트리트맵) |
 | `api/bus.js` | 가까운 정류장의 실시간 버스 도착 (국토교통부 TAGO) |
 | `lib/places.js` | 검색 없이 고르는 장소 22곳(`index.html`의 `PLACES`와 같게 유지) |
 | `lib/gemini.js` | Gemini 호출 공통 코드, 지원 언어 목록(`index.html`의 `MORE`와 같게 유지) |

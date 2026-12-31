@@ -1,7 +1,7 @@
 // 제주 장소 찾기 · Vercel 함수 (카카오 로컬)
 //
 //   GET /api/place?q=우도 천진항   한글이 아니면 Gemini가 한글 이름으로 바꾼 뒤 찾음
-//     → 200 {places:[{name, area, x, y}], ko?} · 400 입력 · 403 다른 사이트 · 429 한도 · 500 키 · 502·504 카카오 오류
+//     → 200 {places:[{name, area, x, y}], ko?, osm?(오픈스트리트맵 결과)} · 400 입력 · 403 다른 사이트 · 429 한도 · 500 키 · 502·504 카카오 오류
 import { askGemini } from '../lib/gemini.js';
 import { foreign, json, limiter, searchPlaces } from '../lib/kakao.js';
 const allow = limiter(40), names = new Map();
@@ -23,6 +23,6 @@ export async function handle(request, deps = {}) {
   }
   let r = await searchPlaces(ko ?? q, deps);
   if (!r.error && !r.places.length && ko) r = await searchPlaces(q, deps);
-  return r.error ?? json(200, { places: r.places, ...(ko && { ko }) }, 'private, max-age=300');
+  return r.error ?? json(200, { places: r.places, ...(ko && { ko }), ...(r.places.osm && { osm: true }) }, 'private, max-age=300');
 }
 export default { fetch: request => handle(request) };
