@@ -91,8 +91,24 @@ const PLACES = [
 const KM = { "airport-city": 5, "airport-aewol": 25, "airport-jungmun": 38, "airport-seogwipo": 41, "airport-seongsan": 47, "city-aewol": 27, "city-jungmun": 40, "city-seogwipo": 38, "city-seongsan": 43, "aewol-jungmun": 30, "aewol-seogwipo": 42, "aewol-seongsan": 68, "jungmun-seogwipo": 14, "jungmun-seongsan": 58, "seogwipo-seongsan": 45 };
 const place = id => PLACES.find(x => x.id === id);
 const short = x => x.sh || x.n;
-const kmOf = (a, b) => KM[a + "-" + b] || KM[b + "-" + a] || null;
-const midOf = f => Math.round((f.low + f.high) / 2000) * 1000;
+/* 카카오모빌리티 길찾기로 받은 실제 거리·택시요금(api/fare.js). 못 받으면 위 예시 거리와 요금표 계산식을 씀 */
+const LIVE = {};
+const liveOf = (a, b) => LIVE[a + "-" + b] || null;
+async function loadFare(a, b) {
+  const k = a + "-" + b; if (noServer || (LIVE[k] && Date.now() - LIVE[k].time < 600000)) return false;
+  const r = await fetch(`/api/fare?from=${a}&to=${b}`);
+  if (!r.ok) return false;
+  const j = await r.json(); if (!(j.taxi > 0) || !(j.km > 0)) return false;
+  LIVE[k] = { ...j, time: Date.now() }; return true;
+}
+const kmOf = (a, b) => (liveOf(a, b) || {}).km || KM[a + "-" + b] || KM[b + "-" + a] || null;
+/* 구간 예상 요금. 카카오 금액은 하나라서 신호·정체를 감안해 -10% ~ +15% 범위로 봄(이 폭은 추정치) */
+function routeFare(a, b, km) {
+  const x = liveOf(a, b); if (!x) return fare(km, false);
+  const r = n => Math.round(n / 100) * 100;
+  return { low: r(x.taxi * 0.9), high: r(x.taxi * 1.15), mid: x.taxi, live: x };
+}
+const midOf = f => f.mid || Math.round((f.low + f.high) / 2000) * 1000;
 /* 문장에서 출발지·목적지 읽기: "from X", "X에서", "Xから", "从X" */
 function readRoute(s) {
   let from = null, to = null;
@@ -253,7 +269,7 @@ const fill = (s, v, i) => s.replace("{D}", () => short(place(v.D))[i]).replace("
 function talkVars(id, route, amount) {
   const D = route.to || { taxi: "aewol", bus: "jungmun", weather: "seogwipo", rental: "aewol" }[id];
   const km = kmOf(route.from, D) || 25;
-  return { D, M: midOf(fare(km, false)).toLocaleString("en-US"), A: (amount || 50000).toLocaleString("en-US") };
+  return { D, M: midOf(routeFare(route.from, D, km)).toLocaleString("en-US"), A: (amount || 50000).toLocaleString("en-US") };
 }
 
 /* ───────── UI 조각 ───────── */
@@ -274,7 +290,7 @@ function Sheet({ title, onClose, children }) {
 
 /* ───────── 출발지 · 목적지 ───────── */
 function RouteBar() {
-  const { t, route, setRoute } = useApp(); const km = kmOf(route.from, route.to), f = km && fare(km, false);
+  const { t, route, setRoute } = useApp(); const km = kmOf(route.from, route.to), f = km && routeFare(route.from, route.to, km);
   const pick = (k, v) => { const o = k === "from" ? "to" : "from"; setRoute({ ...route, [k]: v || null, [o]: v && route[o] === v ? null : route[o] }); };
   const row = (k, label, hint) => html`<label className="relative flex items-center h-12 gap-2.5 pl-3.5"><span className=${"size-3 shrink-0 " + (k === "from" ? "rounded-full border-[3px] border-pine" : "rounded-[3px] bg-tang")}></span><span className="w-12 shrink-0 text-[13px] font-medium text-slate">${label}</span><select value=${route[k] || ""} onChange=${e => pick(k, e.target.value)} className=${"flex-1 min-w-0 h-full bg-transparent appearance-none text-base font-bold pr-7 outline-none truncate " + (route[k] ? "text-navy" : "text-rust")}><option value="">${hint}</option>${PLACES.map(x => html`<option key=${x.id} value=${x.id}>${t(x.n)}</option>`)}</select><${Icon} n="down" s=${18} c="absolute right-2 text-slate pointer-events-none"/></label>`;
   return html`<div className="routebar rounded-2xl bg-white border border-line overflow-hidden"><div className="flex items-stretch"><div className="flex-1 min-w-0">${row("from", t(["From", "出発", "出发", "출발"]), t(["Choose start", "出発地を選ぶ", "选择出发地", "출발지 선택"]))}<div className="border-t border-line ml-3.5"></div>${row("to", t(["To", "到着", "到达", "도착"]), t(["Choose destination", "目的地を選ぶ", "选择目的地", "목적지 선택"]))}</div>
@@ -291,7 +307,7 @@ function TaxiResult({ r }) {
   const { t, openTalk, setSheet, route, setRoute } = useApp();
   const d = place(route.to), o = place(route.from), km = kmOf(route.from, route.to), need = d ? "from" : "to";
   if (!km) return html`<${Card}><${Verdict} tone="info" icon="taxi" title=${need === "to" ? t(["Where are you going?", "どこへ行きますか?", "您要去哪里?", "어디로 가세요?"]) : t(["Where do you start?", "どこから出発しますか?", "从哪里出发?", "어디서 출발하세요?"])}/><div className="p-4 flex flex-wrap gap-2">${PLACES.filter(x => x.id !== route.from && x.id !== route.to).map(x => html`<${Btn} key=${x.id} onClick=${() => setRoute({ ...route, [need]: x.id })}>${t(short(x))}<//>`)}</div><//>`;
-  const f = fare(km, false), mid = midOf(f), v = r.amount ? judge(r.amount, f) : null;
+  const f = routeFare(route.from, route.to, km), mid = midOf(f), v = r.amount ? judge(r.amount, f) : null;
   const title = !v ? t([`About ${won(mid)}`, `約${won(mid)}`, `约${won(mid)}`, `약 ${won(mid)}`])
     : v === "high" ? t(["Likely overpriced", "高すぎる可能性", "可能多收费", "과다 청구 의심"])
     : v === "bit" ? t(["A bit high", "少し高め", "略高", "조금 높아요"])
@@ -304,7 +320,7 @@ function TaxiResult({ r }) {
     <${Card} i=${1} c="p-4 space-y-3">
       <${Bar} label=${t(["Expected", "予想", "预计", "정상 예상"])} value=${mid} max=${max} text=${"≈ " + won(mid)}/>
       ${r.amount && html`<${Bar} label=${t(["Driver asked", "提示額", "司机报价", "기사님 요구"])} value=${r.amount} max=${max} tone=${tone === "ok" ? "ok" : "bad"} text=${won(r.amount)}/>`}
-      <p className="text-[13px] text-slate">${t([`${won(f.low)}–${won(f.high)} · ${km} km · daytime meter. 23:00–04:00 adds 20%.`, `${won(f.low)}〜${won(f.high)}・${km}km・昼間メーター。23〜4時は20%増。`, `${won(f.low)}–${won(f.high)} · ${km}公里 · 白天打表。23–4点加20%。`, `${won(f.low)}~${won(f.high)} · ${km}km · 주간 미터 기준. 23~04시는 20% 할증.`])}</p>
+      <p className="text-[13px] text-slate">${f.live ? t([`Kakao Mobility estimate: ${km} km, about ${f.live.minutes} min in current traffic. The meter may differ.`, `Kakao Mobilityの予想:${km}km・現在の交通で約${f.live.minutes}分。実際のメーターと異なる場合があります。`, `Kakao Mobility预估:${km}公里,按当前路况约${f.live.minutes}分钟。实际打表可能不同。`, `카카오모빌리티 길찾기 기준 ${km}km, 지금 교통으로 약 ${f.live.minutes}분. 실제 미터 요금과 다를 수 있어요.`]) : t([`${won(f.low)}–${won(f.high)} · ${km} km · daytime meter. 23:00–04:00 adds 20%.`, `${won(f.low)}〜${won(f.high)}・${km}km・昼間メーター。23〜4時は20%増。`, `${won(f.low)}–${won(f.high)} · ${km}公里 · 白天打表。23–4点加20%。`, `${won(f.low)}~${won(f.high)} · ${km}km · 주간 미터 기준. 23~04시는 20% 할증.`])}</p>
     <//>
     <${Card} i=${2} c="p-4"><h3 className="font-extrabold mb-3">${t(["Do this now", "今すること", "现在这样做", "지금 할 일"])}</h3><div className="grid gap-2">
       <${Btn} kind="main" icon="talk" onClick=${() => openTalk("taxi", r.amount)}>${t(["Ask for the meter together", "2人通訳でメーターを頼む", "双人翻译:请打表", "미터기 요청 & 2인 통역 열기"])}<//>
@@ -341,7 +357,7 @@ function RentalResult() {
 }
 function WeatherResult() {
   const { t, openTalk, setSheet, route } = useApp(); const [pick, setPick] = useState(1);
-  const km = kmOf(route.from, route.to) || 12, f = fare(km, false);
+  const km = kmOf(route.from, route.to) || 12, f = routeFare(route.from, route.to, km);
   const opts = [
     { w: 45, n: ["Wait for this bus", "このバスを待つ", "继续等这班", "이 버스 기다리기"], s: ["May be cancelled again", "再び運休の恐れ", "可能再次停运", "다시 결행될 수 있어요"], go: ["Stay indoors and check again in 15 min.", "屋内で待ち、15分後に再確認。", "先到室内,15分钟后再看。", "실내에서 기다리고 15분 뒤 다시 확인하세요."] },
     { w: 18, n: ["Inland detour bus", "内陸の迂回バス", "内陆绕行公交", "내륙 우회버스"], s: ["4 min walk · bus fare", "徒歩4分・バス運賃", "步行4分钟·公交票价", "도보 4분 · 버스 요금"], go: ["Cross the road and walk 4 min to the inland stop.", "道を渡り、内陸側の停留所へ徒歩4分。", "过马路,步行4分钟到内陆站。", "길을 건너 내륙 방면 정류장까지 4분 걸으세요."] },
@@ -596,8 +612,8 @@ function PayCheck() {
     <div className="mt-3 grid gap-2"><p className="flex gap-2 rounded-xl bg-foam text-pine p-3.5 text-sm font-bold"><${Icon} n="tick" s=${18}/>${t(["Tap off too, for the right fare and transfers.", "降車時もタッチ。正しい運賃と乗換のため。", "下车也要刷,才能正确计费和换乘。", "내릴 때도 태그해야 요금과 환승이 맞아요."])}</p><${Btn} kind="main" icon="pin" onClick=${() => setSheet({ type: "stores" })}>${t(["Find a transit card nearby", "近くで交通カードを買う", "附近买交通卡", "교통카드 편의점 위치"])}<//></div>`;
 }
 function FareCalc() {
-  const { t, setSheet, route } = useApp(); const rk = kmOf(route.from, route.to); const [km, setKm] = useState(rk || 25), [night, setNight] = useState(false), [q, setQ] = useState("");
-  useEffect(() => { if (rk) setKm(rk); }, [rk]);
+  const { t, setSheet, route } = useApp(); const rk = kmOf(route.from, route.to); const [km, setKm] = useState(Math.round(rk) || 25), [night, setNight] = useState(false), [q, setQ] = useState("");
+  useEffect(() => { if (rk) setKm(Math.round(rk)); }, [rk]);
   const f = fare(km, night), asked = +q.replace(/\D/g, ""), v = asked >= 1000 ? judge(asked, f) : null;
   const line = (a, b) => html`<div className="flex justify-between py-1.5"><span className="text-slate">${a}</span><b className="tabular-nums">${b}</b></div>`;
   return html`<div className="mb-3"><${RouteBar}/></div>
@@ -692,6 +708,8 @@ function App() {
   const [li, setLi] = useState(0), [tab, setTab] = useState("home"), [r, setR] = useState(null), [talk, setTalk] = useState({ id: "taxi", turns: [] }), [route, setRoute] = useState({ from: "airport", to: null });
   const [vault, setVault] = useState(() => store.get() || SEED), [sheet, setSheet] = useState(null), [msg, setMsg] = useState(null), [shots, setShots] = useState({}), [rent, setRent] = useState({});
   const tm = useRef(); const t = a => a[li];
+  const [, redraw] = useState(0);
+  useEffect(() => { if (route.from && route.to) loadFare(route.from, route.to).then(ok => ok && redraw(n => n + 1), () => {}); }, [route.from, route.to]);
   useEffect(() => store.set(vault), [vault]);
   useEffect(() => { document.documentElement.lang = LANGS[li][1]; }, [li]);
   const toast = (text, act, fn) => { clearTimeout(tm.current); setMsg({ text, act, fn }); tm.current = setTimeout(() => setMsg(null), 3500); };
