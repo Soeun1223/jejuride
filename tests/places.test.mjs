@@ -25,8 +25,8 @@ test('카카오가 꺼져 있으면 오픈스트리트맵에서 찾음', async (
   assert.equal(s, 200); assert.equal(b.osm, true); assert.deepEqual(b.places, [{ name: '제주올레 여행자센터', area: '서귀포시 중정로', x: 126.5605, y: 33.247 }]);
 });
 test('카카오가 꺼져 있어도 공공데이터 키가 있으면 관광공사에서 먼저 찾음', async () => {
-  const f = async u => u.includes('dapi.kakao') ? Response.json({ message: 'disabled' }, { status: 403 }) : u.includes('KorService2') ? Response.json({ response: { header: { resultCode: '0000' }, body: { items: { item: [{ title: '해비치 호텔 [한국관광 품질인증]', addr1: '제주특별자치도 서귀포시 표선면', mapx: '126.8440', mapy: '33.3200' }] } } } }) : assert.fail(u);
-  assert.deepEqual((await get(place, 'place?q=' + encodeURIComponent('해비치'), { fetchImpl: f }))[1].places, [{ name: '해비치 호텔', area: '서귀포시 표선면', x: 126.844, y: 33.32 }]);
+  const f = async u => u.includes('dapi.kakao') ? Response.json({ message: 'disabled' }, { status: 403 }) : u.includes('KorService2') ? Response.json({ response: { header: { resultCode: '0000' }, body: { items: { item: [{ title: '해비치 마트', contenttypeid: '38', mapx: '126.84', mapy: '33.32' }, { title: '해비치 축제', contenttypeid: '15', mapx: '126.84', mapy: '33.32' }, { contenttypeid: '32', title: '해비치 호텔 [한국관광 품질인증]', addr1: '제주특별자치도 서귀포시 표선면', mapx: '126.8440', mapy: '33.3200' }] } } } }) : assert.fail(u);
+  assert.deepEqual((await get(place, 'place?q=' + encodeURIComponent('해비치'), { fetchImpl: f }))[1].places, [{ name: '해비치 호텔', area: '서귀포시 표선면', x: 126.844, y: 33.32 }, { name: '해비치 마트', area: '', x: 126.84, y: 33.32 }]);
 });
 test('버스 도착: 가까운 정류장부터, 이른 버스부터. 키가 없으면 NO_KEY', async () => {
   const ok = item => Response.json({ response: { header: { resultCode: '00' }, body: { items: item ? { item } : '' } } }), seen = [];
